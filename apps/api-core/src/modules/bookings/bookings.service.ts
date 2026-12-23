@@ -33,6 +33,8 @@ import { Payment } from './entities/payment.entity';
 import { LedgerResult, LedgerService } from './ledger.service';
 import { FolioService } from '../folio/folio.service';
 import { OutboxService } from '../outbox/outbox.service';
+import { LocksService } from '../locks/locks.service';
+import { LockAction } from '../locks/entities/lock-job.entity';
 import { Property } from '../property/entities/property.entity';
 import { assertPropertyScope } from '../../common/authz/property-scope';
 import { assertTransition } from './reservation-state';
@@ -69,6 +71,7 @@ export class BookingsService {
     private readonly ledger: LedgerService,
     private readonly folios: FolioService,
     private readonly outbox: OutboxService,
+    private readonly locks: LocksService,
     @InjectRepository(Property)
     private readonly propertyRepository: Repository<Property>,
   ) {}
@@ -315,6 +318,12 @@ export class BookingsService {
           eventType: 'GuestCheckedIn',
           payload: { bookingId: saved.id, confirmationNumber: saved.confirmationNumber },
         });
+        await this.locks.enqueue(manager, {
+          propertyId: saved.propertyId,
+          bookingId: saved.id,
+          roomId: saved.roomId,
+          action: LockAction.ENCODE,
+        });
       }
       this.logger.audit('BOOKING_CHECKED_IN', actor.id, { bookingId: id, roomId: room.id });
       return saved;
@@ -345,6 +354,12 @@ export class BookingsService {
           propertyId: saved.propertyId,
           eventType: 'GuestCheckedOut',
           payload: { bookingId: saved.id, confirmationNumber: saved.confirmationNumber },
+        });
+        await this.locks.enqueue(manager, {
+          propertyId: saved.propertyId,
+          bookingId: saved.id,
+          roomId: saved.roomId,
+          action: LockAction.REVOKE,
         });
       }
       this.logger.audit('BOOKING_CHECKED_OUT', actor.id, { bookingId: id });

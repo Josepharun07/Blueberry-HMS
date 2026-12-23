@@ -21,6 +21,9 @@ import { PosPage } from './pages/PosPage';
 import { KdsPage } from './pages/KdsPage';
 import { SpaPage } from './pages/SpaPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
+import { NightAuditPage } from './pages/NightAuditPage';
+import { PurchasingPage } from './pages/PurchasingPage';
+import { SearchPage } from './pages/SearchPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -91,6 +94,9 @@ export default function App() {
               <Route path="/kds" element={<KdsPage />} />
               <Route path="/spa" element={<SpaPage />} />
               <Route path="/activities" element={<ActivitiesPage />} />
+              <Route path="/night-audit" element={<NightAuditPage />} />
+              <Route path="/purchasing" element={<PurchasingPage />} />
+              <Route path="/search" element={<SearchPage />} />
             </Route>
           </Routes>
         </BrowserRouter>

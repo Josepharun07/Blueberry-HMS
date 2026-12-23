@@ -9,6 +9,14 @@ const addLineSchema = z.object({
   menuItemId: z.string().uuid(),
   quantity: z.number().int().min(1).max(20),
 }).strict();
+const draftSchema = z.object({
+  clientDraftId: z.string().trim().min(8).max(64),
+  tableId: z.string().uuid(),
+  lines: z.array(z.object({
+    menuItemId: z.string().uuid(),
+    quantity: z.number().int().min(1).max(20),
+  }).strict()).min(1).max(40),
+}).strict();
 const roomChargeSchema = z.object({
   bookingId: z.string().uuid(),
   roomNumber: z.string().trim().min(1).max(20),
@@ -96,6 +104,25 @@ export class FnbController {
   @RequireCapability('kds.bump')
   bump(@Request() req: ActorRequest, @Param('id') id: string) {
     return this.fnb.bump(this.propertyId(req), id);
+  }
+
+  @Get('drafts')
+  @RequireCapability('pos.order')
+  drafts(@Request() req: ActorRequest) {
+    return this.fnb.listDrafts(this.propertyId(req));
+  }
+
+  @Post('drafts')
+  @RequireCapability('pos.order')
+  saveDraft(
+    @Request() req: ActorRequest,
+    @Body(new ZodValidationPipe(draftSchema)) body: {
+      clientDraftId: string;
+      tableId: string;
+      lines: Array<{ menuItemId: string; quantity: number }>;
+    },
+  ) {
+    return this.fnb.saveDraft(this.propertyId(req), this.userId(req), body);
   }
 
   @Get('print-jobs')

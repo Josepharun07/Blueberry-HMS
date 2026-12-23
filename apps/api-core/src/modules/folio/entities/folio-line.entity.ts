@@ -48,6 +48,9 @@ export class FolioLine {
   @Column({ name: 'source_id', type: 'uuid' })
   sourceId: string;
 
+  @Column({ name: 'business_date', type: 'date', nullable: true })
+  businessDate: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 }

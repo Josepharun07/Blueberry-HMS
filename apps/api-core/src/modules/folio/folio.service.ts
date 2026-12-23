@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, Repository } from 'typeorm';
 import { Folio, FolioStatus } from './entities/folio.entity';
 import { FolioLine, FolioLineKind } from './entities/folio-line.entity';
+import { Property } from '../property/entities/property.entity';
 
 @Injectable()
 export class FolioService {
@@ -169,6 +170,7 @@ export class FolioService {
       sourceId: string;
     },
   ): Promise<void> {
+    const property = await manager.findOne(Property, { where: { id: folio.propertyId } });
     await manager.save(
       manager.create(FolioLine, {
         folioId: folio.id,
@@ -178,6 +180,7 @@ export class FolioService {
         description: line.description,
         sourceType: line.sourceType,
         sourceId: line.sourceId,
+        businessDate: property?.businessDate ?? null,
       }),
     );
   }
