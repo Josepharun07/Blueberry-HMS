@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -13,6 +13,7 @@ import { UserRole } from '../../common/enums/user-role.enum';
 import { UserStatus } from '../../common/enums/user-status.enum';
 import { Property } from '../property/entities/property.entity';
 import { SessionService } from './session.service';
+import { canSwitchProperty } from '../../common/authz/property-access';
 
 interface CookieResponse {
   cookie: (name: string, value: string, options: Record<string, unknown>) => void;
@@ -86,6 +87,58 @@ export class AuthService {
     const access = await this.signAccess(user, session.sid, csrf, session.propertyId);
     this.writeCookies(res, access, nextRefresh);
     return { user: this.publicUser(user), csrfToken: csrf };
+  }
+
+  async sessionProfile(user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+    status: string;
+    propertyId: string;
+  }) {
+    return {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      role: user.role,
+      status: user.status,
+      propertyId: user.propertyId,
+      canSwitchProperty: canSwitchProperty(user.role),
+    };
+  }
+
+  async listSwitchableProperties(role: string, propertyId: string) {
+    if (canSwitchProperty(role)) {
+      const properties = await this.propertyRepository.find({
+        where: { isActive: true },
+        order: { name: 'ASC' },
+        take: 50,
+      });
+      return properties.map((property) => this.publicProperty(property));
+    }
+    const property = await this.propertyRepository.findOne({ where: { id: propertyId, isActive: true } });
+    return property ? [this.publicProperty(property)] : [];
+  }
+
+  async switchProperty(input: {
+    sid: string;
+    role: string;
+    propertyId: string;
+  }) {
+    if (!canSwitchProperty(input.role)) {
+      throw new ForbiddenException('Property switching requires an owner');
+    }
+    const property = await this.propertyRepository.findOne({
+      where: { id: input.propertyId, isActive: true },
+    });
+    if (!property) {
+      throw new NotFoundException('Property not found');
+    }
+    const session = await this.sessions.setProperty(input.sid, property.id);
+    return { propertyId: session.propertyId, property: this.publicProperty(property) };
   }
 
   async logout(
@@ -177,6 +230,14 @@ export class AuthService {
       lastName: user.lastName,
       role: user.role,
       status: user.status,
+    };
+  }
+
+  private publicProperty(property: Property) {
+    return {
+      id: property.id,
+      name: property.name,
+      city: property.city,
     };
   }
 }
