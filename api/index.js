@@ -2,7 +2,7 @@ let handlerPromise;
 
 function loadHandler() {
   if (!handlerPromise) {
-    handlerPromise = Promise.resolve().then(() => require('../../apps/api-core/dist/vercel').default);
+    handlerPromise = Promise.resolve().then(() => require('../apps/api-core/dist/vercel').default);
   }
   return handlerPromise;
 }

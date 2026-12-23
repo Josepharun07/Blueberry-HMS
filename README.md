@@ -55,7 +55,7 @@ Fill `.env`. Required values:
 
 Set `VITE_API_URL=http://localhost:4000` in both web apps for local development. Open the staff site at `http://localhost:5173` so the session cookie stays on the same site as the API.
 
-The hosted staff site at `https://app.blueberryhillsmunnar.in` leaves `VITE_API_URL` empty and calls `/api/v1` on the same host. The Vercel build compiles the Nest API and serves those routes from the same deployment. Production needs `NODE_ENV=production`, `DB_SYNCHRONIZE=false`, `DB_SSL=true`, `SESSION_STORE=postgres` unless a hosted Redis URL is configured, a `JWT_SECRET`, and `CORS_ORIGINS` that includes `https://app.blueberryhillsmunnar.in`. Those values stay in the deployment environment. They are not committed.
+The hosted staff site at `https://app.blueberryhillsmunnar.in` leaves `VITE_API_URL` empty and calls `/api/v1` on the same host. The Vercel build compiles the Nest API and rewrites `/api/v1/*` to that function, including nested routes such as `/api/v1/auth/login`. Production needs `NODE_ENV=production`, `DB_SYNCHRONIZE=false`, `DB_SSL=true`, `SESSION_STORE=postgres` unless a hosted Redis URL is configured, a `JWT_SECRET`, and `CORS_ORIGINS` that includes `https://app.blueberryhillsmunnar.in`. Those values stay in the deployment environment. They are not committed.
 
 Create the database, then:
 
