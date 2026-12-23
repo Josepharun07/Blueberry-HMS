@@ -4,11 +4,19 @@ import * as path from 'path';
 
 @Injectable()
 export class CustomLoggerService implements NestLoggerService {
-  private logDir = path.join(process.cwd(), '../../logs');
+  private logDir = process.env.VERCEL
+    ? path.join('/tmp', 'blueberry-hms-logs')
+    : path.join(process.cwd(), '../../logs');
+  private fileLogging = true;
 
   constructor() {
-    if (!fs.existsSync(this.logDir)) {
-      fs.mkdirSync(this.logDir, { recursive: true });
+    try {
+      if (!fs.existsSync(this.logDir)) {
+        fs.mkdirSync(this.logDir, { recursive: true });
+      }
+    } catch {
+      // Serverless hosts such as Vercel mount the app read-only. Keep console logs.
+      this.fileLogging = false;
     }
   }
 
@@ -24,10 +32,12 @@ export class CustomLoggerService implements NestLoggerService {
 
     const fileName = level === 'error' ? this.getLogFileName('error') : this.getLogFileName('application');
     
-    try {
-      fs.appendFileSync(fileName, logMessage);
-    } catch (error) {
-      console.error('Failed to write log:', error);
+    if (this.fileLogging) {
+      try {
+        fs.appendFileSync(fileName, logMessage);
+      } catch (error) {
+        console.error('Failed to write log:', error);
+      }
     }
 
     const colors: Record<string, string> = {
@@ -68,10 +78,12 @@ export class CustomLoggerService implements NestLoggerService {
     const logMessage = `${timestamp} AUDIT action="${action}" userId="${userId}" details=${JSON.stringify(details)}\n`;
     
     const auditFile = this.getLogFileName('audit');
-    try {
-      fs.appendFileSync(auditFile, logMessage);
-    } catch (error) {
-      console.error('Failed to write audit log:', error);
+    if (this.fileLogging) {
+      try {
+        fs.appendFileSync(auditFile, logMessage);
+      } catch (error) {
+        console.error('Failed to write audit log:', error);
+      }
     }
   }
 
@@ -79,10 +91,12 @@ export class CustomLoggerService implements NestLoggerService {
     const timestamp = new Date().toISOString();
     const logMessage = `${timestamp} PERFORMANCE endpoint="${endpoint}" duration=${duration}ms status=${statusCode}\n`;
     
-    try {
-      fs.appendFileSync(this.getLogFileName('application'), logMessage);
-    } catch (error) {
-      console.error('Failed to write performance log:', error);
+    if (this.fileLogging) {
+      try {
+        fs.appendFileSync(this.getLogFileName('application'), logMessage);
+      } catch (error) {
+        console.error('Failed to write performance log:', error);
+      }
     }
   }
 }
