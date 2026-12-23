@@ -32,7 +32,7 @@ export class ReportsService {
     private readonly config: ConfigService,
   ) {}
 
-  async desk(now = new Date()): Promise<DeskReport> {
+  async desk(propertyId: string, now = new Date()): Promise<DeskReport> {
     const timeZone = this.config.getOrThrow<string>('PROPERTY_TIMEZONE');
     const date = calendarDateInTimeZone(timeZone, now);
 
@@ -41,26 +41,31 @@ export class ReportsService {
          COUNT(*) FILTER (WHERE status = 'CONFIRMED' AND check_in_date = $1::date)::int AS arrivals,
          COUNT(*) FILTER (WHERE status = 'CHECKED_IN' AND check_out_date = $1::date)::int AS departures,
          COUNT(*) FILTER (WHERE status = 'CHECKED_IN')::int AS in_house
-       FROM bookings`,
-      [date],
+       FROM bookings
+       WHERE property_id = $2`,
+      [date, propertyId],
     );
     const [rooms] = await this.dataSource.query(
       `SELECT
          COUNT(*) FILTER (WHERE is_active AND status = 'OCCUPIED')::int AS occupied,
          COUNT(*) FILTER (WHERE is_active AND status NOT IN ('OUT_OF_ORDER', 'MAINTENANCE'))::int AS sellable,
          COUNT(*) FILTER (WHERE is_active AND status = 'CLEANING')::int AS cleaning
-       FROM rooms`,
+       FROM rooms
+       WHERE property_id = $1`,
+      [propertyId],
     );
     const [money] = await this.dataSource.query(
       `SELECT COALESCE(SUM(
-         CASE WHEN entry_type = 'REVERSAL' THEN -amount_paise ELSE amount_paise END
+         CASE WHEN p.entry_type = 'REVERSAL' THEN -p.amount_paise ELSE p.amount_paise END
        ), 0)::text AS received
-       FROM payments
-       WHERE (created_at AT TIME ZONE 'UTC' AT TIME ZONE $2)::date = $1::date`,
-      [date, timeZone],
+       FROM payments p
+       JOIN bookings b ON b.id = p.booking_id
+       WHERE b.property_id = $3
+         AND (p.created_at AT TIME ZONE 'UTC' AT TIME ZONE $2)::date = $1::date`,
+      [date, timeZone, propertyId],
     );
-    const arrivals = await this.movements(date, 'CONFIRMED', 'check_in_date');
-    const departures = await this.movements(date, 'CHECKED_IN', 'check_out_date');
+    const arrivals = await this.movements(propertyId, date, 'CONFIRMED', 'check_in_date');
+    const departures = await this.movements(propertyId, date, 'CHECKED_IN', 'check_out_date');
 
     const occupiedRooms = Number(rooms?.occupied ?? 0);
     const sellableRooms = Number(rooms?.sellable ?? 0);
@@ -81,7 +86,12 @@ export class ReportsService {
     };
   }
 
-  private async movements(date: string, status: string, column: 'check_in_date' | 'check_out_date'): Promise<DeskMovement[]> {
+  private async movements(
+    propertyId: string,
+    date: string,
+    status: string,
+    column: 'check_in_date' | 'check_out_date',
+  ): Promise<DeskMovement[]> {
     const rows = await this.dataSource.query(
       `SELECT b.id AS booking_id,
               b.confirmation_number,
@@ -91,10 +101,10 @@ export class ReportsService {
        FROM bookings b
        JOIN rooms r ON r.id = b.room_id
        JOIN guests g ON g.id = b.guest_id
-       WHERE b.status = $2 AND b.${column} = $1::date
+       WHERE b.property_id = $3 AND b.status = $2 AND b.${column} = $1::date
        ORDER BY r.room_number
        LIMIT 50`,
-      [date, status],
+      [date, status, propertyId],
     );
     return rows.map((row: Record<string, string>) => ({
       bookingId: row.booking_id,

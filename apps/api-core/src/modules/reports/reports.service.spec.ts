@@ -22,7 +22,8 @@ describe('ReportsService', () => {
       { getOrThrow: () => 'UTC' } as never,
     );
 
-    const report = await service.desk(new Date('2026-11-12T00:30:00Z'));
+    const propertyId = '064add61-516f-4449-98ad-f7a0e8209924';
+    const report = await service.desk(propertyId, new Date('2026-11-12T00:30:00Z'));
 
     expect(report.date).toBe('2026-11-12');
     expect(report.arrivalsDue).toBe(2);
@@ -37,6 +38,9 @@ describe('ReportsService', () => {
         guestName: 'Ada Lovelace',
       },
     ]);
-    expect(query.mock.calls[2][1]).toEqual(['2026-11-12', 'UTC']);
+    expect(query.mock.calls[0][1]).toEqual(['2026-11-12', propertyId]);
+    expect(query.mock.calls[1][1]).toEqual([propertyId]);
+    expect(query.mock.calls[2][1]).toEqual(['2026-11-12', 'UTC', propertyId]);
+    expect(query.mock.calls[3][1]).toEqual(['2026-11-12', 'CONFIRMED', propertyId]);
   });
 });

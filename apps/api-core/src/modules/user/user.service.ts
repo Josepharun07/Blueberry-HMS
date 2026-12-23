@@ -9,6 +9,7 @@ import { UserRole } from '../../common/enums/user-role.enum';
 import { UserStatus } from '../../common/enums/user-status.enum';
 import { RedisService } from '../../common/redis/redis.service';
 import { CustomLoggerService } from '../../common/logging/logger.service';
+import { assertPropertyScope } from '../../common/authz/property-scope';
 
 @Injectable()
 export class UserService {
@@ -19,7 +20,10 @@ export class UserService {
     private readonly logger: CustomLoggerService,
   ) {}
 
-  async create(createUserDto: CreateUserDto, actor?: { id?: string; role: UserRole }): Promise<User> {
+  async create(
+    createUserDto: CreateUserDto,
+    actor?: { id?: string; role: UserRole; propertyId?: string },
+  ): Promise<User> {
     this.assertRoleGrant(createUserDto.role, actor);
 
     const existingUser = await this.userRepository.findOne({
@@ -32,7 +36,11 @@ export class UserService {
     }
 
     const password = await bcrypt.hash(createUserDto.password, 12);
-    const user = this.userRepository.create({ ...createUserDto, password });
+    const user = this.userRepository.create({
+      ...createUserDto,
+      password,
+      propertyId: actor?.propertyId ?? null,
+    });
     const saved = await this.userRepository.save(user);
     this.logger.audit('STAFF_ACCOUNT_CREATED', actor?.id ?? 'system', {
       userId: saved.id,
@@ -41,15 +49,16 @@ export class UserService {
     return saved;
   }
 
-  async findAll(): Promise<User[]> {
+  async findAll(propertyId: string): Promise<User[]> {
     return await this.userRepository.find({
+      where: { propertyId },
       order: { createdAt: 'DESC' },
     });
   }
 
-  async findByRole(role: UserRole): Promise<User[]> {
+  async findByRole(role: UserRole, propertyId: string): Promise<User[]> {
     return await this.userRepository.find({
-      where: { role, status: UserStatus.ACTIVE },
+      where: { role, status: UserStatus.ACTIVE, propertyId },
       order: { firstName: 'ASC' },
     });
   }
@@ -59,6 +68,12 @@ export class UserService {
     if (!user) {
       throw new NotFoundException(`User with ID "${id}" not found`);
     }
+    return user;
+  }
+
+  async findOneInProperty(id: string, propertyId: string): Promise<User> {
+    const user = await this.findOne(id);
+    assertPropertyScope(user.propertyId, propertyId);
     return user;
   }
 
@@ -86,8 +101,14 @@ export class UserService {
     });
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto, actor?: { id?: string; role: UserRole }): Promise<User> {
-    const user = await this.findOne(id);
+  async update(
+    id: string,
+    updateUserDto: UpdateUserDto,
+    actor?: { id?: string; role: UserRole; propertyId?: string },
+  ): Promise<User> {
+    const user = actor?.propertyId
+      ? await this.findOneInProperty(id, actor.propertyId)
+      : await this.findOne(id);
     const previousRole = user.role;
 
     if (updateUserDto.role) {
@@ -121,8 +142,8 @@ export class UserService {
     return saved;
   }
 
-  async remove(id: string, actorId?: string): Promise<void> {
-    const user = await this.findOne(id);
+  async remove(id: string, actorId?: string, propertyId?: string): Promise<void> {
+    const user = propertyId ? await this.findOneInProperty(id, propertyId) : await this.findOne(id);
     await this.userRepository.softRemove(user);
     await this.revokeSessions(id);
     this.logger.audit('STAFF_ACCOUNT_REMOVED', actorId ?? 'system', { userId: id });

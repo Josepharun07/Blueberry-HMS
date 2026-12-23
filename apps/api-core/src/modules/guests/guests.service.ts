@@ -34,9 +34,9 @@ export class GuestsService {
     return saved;
   }
 
-  async findAll(propertyId?: string): Promise<Guest[]> {
+  async findAll(propertyId: string): Promise<Guest[]> {
     const guests = await this.guestRepository.find({
-      where: propertyId ? { propertyId } : undefined,
+      where: { propertyId },
       order: { createdAt: 'DESC' },
     });
     return guests.map((guest) => this.withoutDocumentNumber(guest));
@@ -61,9 +61,10 @@ export class GuestsService {
             .orWhere({ phone: ILike(pattern) });
         }),
       );
-    if (propertyId) {
-      lookup.andWhere('guest.propertyId = :propertyId', { propertyId });
+    if (!propertyId) {
+      throw new BadRequestException('Property scope is required');
     }
+    lookup.andWhere('guest.propertyId = :propertyId', { propertyId });
     const guests = await lookup
       .orderBy('guest.createdAt', 'DESC')
       .take(20)

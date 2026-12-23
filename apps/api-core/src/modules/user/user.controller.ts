@@ -22,7 +22,7 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 interface AuthenticatedRequest {
-  user?: { id?: string; role?: UserRole };
+  user?: { id?: string; role?: UserRole; propertyId?: string };
 }
 
 @ApiTags('User Management')
@@ -43,17 +43,18 @@ export class UserController {
   @Get()
   @ApiOperation({ summary: 'Get users' })
   @ApiQuery({ name: 'role', enum: UserRole, required: false })
-  findAll(@Query('role') role?: UserRole) {
+  findAll(@Request() req: AuthenticatedRequest, @Query('role') role?: UserRole) {
+    const propertyId = this.propertyId(req);
     if (role) {
-      return this.userService.findByRole(role);
+      return this.userService.findByRole(role, propertyId);
     }
-    return this.userService.findAll();
+    return this.userService.findAll(propertyId);
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'Get user by ID' })
-  findOne(@Param('id') id: string) {
-    return this.userService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.userService.findOneInProperty(id, this.propertyId(req));
   }
 
   @Patch(':id')
@@ -72,13 +73,20 @@ export class UserController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete user (soft delete)' })
   remove(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
-    return this.userService.remove(id, req.user?.id);
+    return this.userService.remove(id, req.user?.id, this.propertyId(req));
   }
 
-  private actor(req: AuthenticatedRequest): { id?: string; role: UserRole } {
+  private actor(req: AuthenticatedRequest): { id?: string; role: UserRole; propertyId: string } {
     if (!req.user?.role) {
       throw new UnauthorizedException('Authenticated user id is required');
     }
-    return { id: req.user.id, role: req.user.role };
+    return { id: req.user.id, role: req.user.role, propertyId: this.propertyId(req) };
+  }
+
+  private propertyId(req: AuthenticatedRequest): string {
+    if (!req.user?.propertyId) {
+      throw new UnauthorizedException('Property scope is required');
+    }
+    return req.user.propertyId;
   }
 }
