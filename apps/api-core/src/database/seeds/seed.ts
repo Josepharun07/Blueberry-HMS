@@ -11,10 +11,12 @@ import { UserStatus } from '../../common/enums/user-status.enum';
 import { Property } from '../../modules/property/entities/property.entity';
 import { Guest } from '../../modules/guests/entities/guest.entity';
 import { Booking, BookingStatus, PaymentStatus } from '../../modules/bookings/entities/booking.entity';
+import { Payment, PaymentEntryType, PaymentMethod } from '../../modules/bookings/entities/payment.entity';
 import { StaffNotification } from '../../modules/notifications/entities/staff-notification.entity';
 import { DataSource } from 'typeorm';
 import { FolioService } from '../../modules/folio/folio.service';
 import { Folio } from '../../modules/folio/entities/folio.entity';
+import { FolioLine, FolioLineKind } from '../../modules/folio/entities/folio-line.entity';
 import { decimalToPaise } from '../../common/money/money';
 import { PrepStation } from '../../modules/fnb/entities/prep-station.entity';
 import { MenuItem } from '../../modules/fnb/entities/menu-item.entity';
@@ -287,6 +289,42 @@ async function seed() {
         discountPaise: 0,
         taxPaise: 0,
       });
+    });
+  }
+
+  for (const booking of bookings) {
+    if (booking.status !== BookingStatus.CHECKED_OUT || !booking.propertyId) continue;
+    const paidPaise = decimalToPaise(booking.paidAmount);
+    const totalPaise = decimalToPaise(booking.totalAmount);
+    if (paidPaise < totalPaise || paidPaise <= 0) continue;
+    await dataSource.transaction(async (manager) => {
+      const folio = await manager.findOne(Folio, { where: { bookingId: booking.id } });
+      if (!folio) return;
+      let receipt = await manager.findOne(Payment, {
+        where: { bookingId: booking.id, entryType: PaymentEntryType.RECEIPT },
+      });
+      if (!receipt) {
+        receipt = await manager.save(manager.create(Payment, {
+          bookingId: booking.id,
+          amount: booking.paidAmount,
+          amountPaise: String(paidPaise),
+          paymentMethod: PaymentMethod.CASH,
+          entryType: PaymentEntryType.RECEIPT,
+          idempotencyKey: `seed-checkout-${booking.id}`,
+          notes: 'Seed checkout receipt',
+        }));
+      }
+      const lines = await manager.find(FolioLine, { where: { folioId: folio.id } });
+      const posted = lines.some((line) => line.kind === FolioLineKind.PAYMENT && line.sourceId === receipt.id);
+      if (!posted) {
+        await folios.postPayment(manager, booking.id, receipt.id, paidPaise);
+      }
+      const settled = await manager.find(FolioLine, { where: { folioId: folio.id } });
+      const balance = settled.reduce((sum, line) => sum + Number(line.amountPaise), 0);
+      if (balance !== 0) {
+        throw new Error(`Seed checkout folio for ${booking.confirmationNumber} is not settled`);
+      }
+      await folios.closeForBooking(manager, booking.id);
     });
   }
 

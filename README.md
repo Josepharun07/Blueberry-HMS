@@ -91,7 +91,7 @@ Passwords are at least 12 characters. They live only in the local or deployment 
 - Redis session id; logout, role change, password change, and account removal revoke the session
 - CSRF header required for cookie-authenticated staff mutations
 - Deny-by-default route guard: a staff route needs a role, a capability, or an explicit authenticated marker
-- Capability map for front desk, housekeeping, kitchen stubs, manager, owner
+- Capability map for front desk, housekeeping, kitchen, manager, owner
 - Property id stored on users, rooms, guests, bookings, folios, and notifications
 - Zod schemas on login, reservation create/quote, and public availability/booking; invalid types are rejected
 - class-validator remains on other DTOs with implicit conversion turned off
