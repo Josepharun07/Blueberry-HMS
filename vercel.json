@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "pnpm install",
+  "installCommand": "pnpm install --prod=false",
   "buildCommand": "pnpm --filter @blueberry/api-core run build && pnpm --filter admin-panel run build",
   "outputDirectory": "apps/admin-panel/dist",
   "rewrites": [
