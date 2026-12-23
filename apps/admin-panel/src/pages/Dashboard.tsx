@@ -47,8 +47,9 @@ export function Dashboard() {
     <div className="p-8">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Desk</h1>
-          <p className="text-sm text-gray-600">{report ? report.date : 'Today'} · {user?.firstName}</p>
+          <div className="page-kicker">Overview</div>
+          <h1 className="display text-4xl text-gray-900 mt-1">Good day, {user?.firstName}</h1>
+          <p className="text-sm text-gray-600 mt-1">{report ? report.date : 'Today'} at Blueberry Hills</p>
         </div>
         <button
           className="btn"

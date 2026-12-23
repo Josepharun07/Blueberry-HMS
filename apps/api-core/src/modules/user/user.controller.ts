@@ -71,14 +71,14 @@ export class UserController {
   @Roles(UserRole.OWNER)
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete user (soft delete)' })
-  remove(@Param('id') id: string) {
-    return this.userService.remove(id);
+  remove(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.userService.remove(id, req.user?.id);
   }
 
-  private actor(req: AuthenticatedRequest): { role: UserRole } {
+  private actor(req: AuthenticatedRequest): { id?: string; role: UserRole } {
     if (!req.user?.role) {
       throw new UnauthorizedException('Authenticated user id is required');
     }
-    return { role: req.user.role };
+    return { id: req.user.id, role: req.user.role };
   }
 }

@@ -10,6 +10,7 @@ import { Room, RoomStatus } from './entities/room.entity';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
 import { CustomLoggerService } from '../../common/logging/logger.service';
+import { assertPropertyScope } from '../../common/authz/property-scope';
 import {
   decimalToPaise,
   MoneyError,
@@ -64,7 +65,7 @@ export class RoomsService {
     private logger: CustomLoggerService,
   ) {}
 
-  async create(createRoomDto: CreateRoomDto, userId: string): Promise<Room> {
+  async create(createRoomDto: CreateRoomDto, userId: string, propertyId?: string): Promise<Room> {
     this.logger.log(`Creating room: ${createRoomDto.roomNumber}`, 'RoomsService');
 
     const existing = await this.roomRepository.findOne({
@@ -81,6 +82,7 @@ export class RoomsService {
 
     const room = this.roomRepository.create({
       ...createRoomDto,
+      propertyId: propertyId ?? null,
       basePrice: this.normalizeRackRate(createRoomDto.basePrice),
     });
     const saved = await this.roomRepository.save(room);
@@ -95,33 +97,37 @@ export class RoomsService {
     return saved;
   }
 
-  async findAll(): Promise<Room[]> {
+  async findAll(propertyId?: string): Promise<Room[]> {
     return this.roomRepository.find({
-      where: { isActive: true },
+      where: propertyId ? { isActive: true, propertyId } : { isActive: true },
       order: { roomNumber: 'ASC' },
     });
   }
 
-  async findAvailable(): Promise<Room[]> {
+  async findAvailable(propertyId?: string): Promise<Room[]> {
     return this.roomRepository.find({
       where: {
         status: RoomStatus.AVAILABLE,
         isActive: true,
+        ...(propertyId ? { propertyId } : {}),
       },
       order: { roomNumber: 'ASC' },
     });
   }
 
-  async findOne(id: string): Promise<Room> {
+  async findOne(id: string, propertyId?: string): Promise<Room> {
     const room = await this.roomRepository.findOne({ where: { id } });
     if (!room) {
       throw new NotFoundException(`Room with ID ${id} not found`);
     }
+    if (propertyId) {
+      assertPropertyScope(room.propertyId, propertyId);
+    }
     return room;
   }
 
-  async update(id: string, updateRoomDto: UpdateRoomDto, userId: string): Promise<Room> {
-    const room = await this.findOne(id);
+  async update(id: string, updateRoomDto: UpdateRoomDto, userId: string, propertyId?: string): Promise<Room> {
+    const room = await this.findOne(id, propertyId);
     const oldStatus = room.status;
     const oldBasePrice = room.basePrice;
 
@@ -143,10 +149,10 @@ export class RoomsService {
     return updated;
   }
 
-  async updateStatus(id: string, status: RoomStatus, userId: string): Promise<Room> {
+  async updateStatus(id: string, status: RoomStatus, userId: string, propertyId?: string): Promise<Room> {
     this.assertKnownRoomStatus(status);
 
-    const room = await this.findOne(id);
+    const room = await this.findOne(id, propertyId);
     if (room.status === status) {
       return room;
     }
@@ -172,8 +178,8 @@ export class RoomsService {
     return updated;
   }
 
-  async remove(id: string): Promise<void> {
-    const room = await this.findOne(id);
+  async remove(id: string, propertyId?: string): Promise<void> {
+    const room = await this.findOne(id, propertyId);
     room.isActive = false;
     await this.roomRepository.save(room);
     this.logger.log(`Room ${id} deactivated`, 'RoomsService');

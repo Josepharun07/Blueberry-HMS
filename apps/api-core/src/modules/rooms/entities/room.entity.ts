@@ -27,6 +27,9 @@ export class Room {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ name: 'property_id', type: 'uuid', nullable: true })
+  propertyId: string | null;
+
   @Column({ unique: true })
   roomNumber: string;
 

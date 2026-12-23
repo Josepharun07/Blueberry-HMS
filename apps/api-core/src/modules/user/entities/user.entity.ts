@@ -15,6 +15,9 @@ export class User extends BaseEntity {
   })
   keycloakId: string | null;
 
+  @Column({ name: 'property_id', type: 'uuid', nullable: true })
+  propertyId: string | null;
+
   @Column({ 
     type: 'varchar', 
     length: 100,
