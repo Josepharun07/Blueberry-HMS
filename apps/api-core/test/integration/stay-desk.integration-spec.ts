@@ -1,3 +1,5 @@
+import * as path from 'path';
+import * as dotenv from 'dotenv';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
@@ -11,6 +13,16 @@ import { Room, RoomStatus, RoomType } from '../../src/modules/rooms/entities/roo
 import { Guest } from '../../src/modules/guests/entities/guest.entity';
 import { UserRole } from '../../src/common/enums/user-role.enum';
 import { UserStatus } from '../../src/common/enums/user-status.enum';
+
+dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+
+function integrationPassword(): string {
+  const value = process.env.SEED_INTEGRATION_PASSWORD?.trim() ?? '';
+  if (value.length < 12) {
+    throw new Error('SEED_INTEGRATION_PASSWORD must be at least 12 characters');
+  }
+  return value;
+}
 
 const run = process.env.RUN_INTEGRATION === 'true' ? describe : describe.skip;
 
@@ -52,12 +64,13 @@ run('staff login and reservation create', () => {
       );
     }
     const userRepo = dataSource.getRepository(User);
+    const passwordHash = await bcrypt.hash(integrationPassword(), 12);
     const existingUser = await userRepo.findOne({ where: { email: 'desk-test@blueberryhills.example' } });
     if (!existingUser) {
       await userRepo.save(
         userRepo.create({
           email: 'desk-test@blueberryhills.example',
-          password: await bcrypt.hash('IntegrationDesk!2026', 12),
+          password: passwordHash,
           firstName: 'Desk',
           lastName: 'Tester',
           role: UserRole.FRONT_DESK,
@@ -65,6 +78,11 @@ run('staff login and reservation create', () => {
           propertyId: property.id,
         }),
       );
+    } else {
+      existingUser.password = passwordHash;
+      existingUser.propertyId = property.id;
+      existingUser.status = UserStatus.ACTIVE;
+      await userRepo.save(existingUser);
     }
     const roomRepo = dataSource.getRepository(Room);
     let room = await roomRepo.findOne({ where: { roomNumber: '901' } });
@@ -106,7 +124,7 @@ run('staff login and reservation create', () => {
   it('signs in and creates a reservation with a folio', async () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'desk-test@blueberryhills.example', password: 'IntegrationDesk!2026' })
+      .send({ email: 'desk-test@blueberryhills.example', password: integrationPassword() })
       .expect(201);
 
     expect(login.body.csrfToken).toEqual(expect.any(String));
@@ -145,7 +163,7 @@ run('staff login and reservation create', () => {
   it('rejects a coerced guest count', async () => {
     const login = await request(app.getHttpServer())
       .post('/api/v1/auth/login')
-      .send({ email: 'desk-test@blueberryhills.example', password: 'IntegrationDesk!2026' })
+      .send({ email: 'desk-test@blueberryhills.example', password: integrationPassword() })
       .expect(201);
 
     await request(app.getHttpServer())

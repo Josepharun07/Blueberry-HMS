@@ -49,7 +49,8 @@ Fill `.env`. Required values:
 - `CORS_ORIGINS` must list the staff and guest origins, never `*`
 - `TAX_ROOM_BASIS_POINTS` and `MAX_DISCOUNT_BASIS_POINTS`
 - `PROPERTY_TIMEZONE=Asia/Kolkata`
-- `SEED_ADMIN_PASSWORD` at least 12 characters when seeding
+- `SEED_ADMIN_PASSWORD`, `SEED_DESK_PASSWORD`, `SEED_MANAGER_PASSWORD`, and `SEED_HOUSEKEEPING_PASSWORD`, each at least 12 characters, when seeding
+- `SEED_INTEGRATION_PASSWORD` at least 12 characters when running the integration test
 
 Set `VITE_API_URL=http://localhost:4000` in both web apps. Open the staff site at `http://localhost:5173` so the session cookie stays on the same site as the API.
 
@@ -72,11 +73,11 @@ pnpm dev
 | Role | Email | Password |
 | --- | --- | --- |
 | Super admin | value of `SEED_ADMIN_EMAIL` | value of `SEED_ADMIN_PASSWORD` |
-| Front desk | `desk@blueberryhills.example` | `BlueberryDesk!2026` |
-| Manager | `manager@blueberryhills.example` | `BlueberryManage!2026` |
-| Housekeeping | `hk@blueberryhills.example` | `BlueberryHouse!2026` |
+| Front desk | `desk@blueberryhills.example` | value of `SEED_DESK_PASSWORD` |
+| Manager | `manager@blueberryhills.example` | value of `SEED_MANAGER_PASSWORD` |
+| Housekeeping | `hk@blueberryhills.example` | value of `SEED_HOUSEKEEPING_PASSWORD` |
 
-These passwords are for the local seed. Do not reuse them outside a laptop demo.
+Choose local demo passwords in `.env`. Do not commit those values, and do not reuse them outside a laptop demo.
 
 ## Security controls that are implemented
 
@@ -107,7 +108,7 @@ pnpm --filter admin-panel test
 
 Unit tests cover money, reservation transitions, and capability deny paths, plus the existing guest/room/report specs.
 
-Integration test (needs Postgres, Redis, and a filled `.env`):
+Integration test (needs Postgres, Redis, a filled `.env`, and `SEED_INTEGRATION_PASSWORD`):
 
 ```bash
 RUN_INTEGRATION=true pnpm --filter @blueberry/api-core test:integration
