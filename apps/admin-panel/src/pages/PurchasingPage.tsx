@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface StockRow {
   id: string;
@@ -31,14 +32,17 @@ export function PurchasingPage() {
   const [data, setData] = useState<Overview | null>(null);
   const [supplierName, setSupplierName] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/purchasing');
     if (!response.ok) {
       setError('Purchasing could not be loaded');
+      setLoading(false);
       return;
     }
     setData(await response.json() as Overview);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -102,6 +106,8 @@ export function PurchasingPage() {
     }
     await load();
   };
+
+  if (loading) return <PageSkeleton variant="list" label="Loading purchasing" />;
 
   return (
     <div className="p-8">

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface ActivitySession {
   id: string;
@@ -21,16 +22,19 @@ export function ActivitiesPage() {
   const [seats, setSeats] = useState('1');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/wellness/catalog');
     if (!response.ok) {
       setError('Activities could not be loaded');
+      setLoading(false);
       return;
     }
     const catalog = await response.json() as { sessions: ActivitySession[] };
     setSessions(catalog.sessions);
     setError('');
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -57,6 +61,8 @@ export function ActivitiesPage() {
     setNotice(booked.settlement === 'PACKAGE' ? 'Seats booked against the stay package.' : 'Seats booked and charged to the room.');
     await load();
   };
+
+  if (loading) return <PageSkeleton variant="list" label="Loading activities" />;
 
   return (
     <div className="p-8">

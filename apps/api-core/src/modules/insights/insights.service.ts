@@ -52,12 +52,14 @@ export class InsightsService {
     const property = await this.requireProperty(propertyId);
     const businessDate = property.businessDate
       ?? calendarDateInTimeZone(this.config.getOrThrow<string>('PROPERTY_TIMEZONE'));
-    const ops = await this.opsSnapshot(propertyId, businessDate);
-    const rows = await this.daily.find({
-      where: { propertyId },
-      order: { businessDate: 'DESC' },
-      take: EXEC_DAYS,
-    });
+    const [ops, rows] = await Promise.all([
+      this.opsSnapshot(propertyId, businessDate),
+      this.daily.find({
+        where: { propertyId },
+        order: { businessDate: 'DESC' },
+        take: EXEC_DAYS,
+      }),
+    ]);
     return {
       propertyId,
       propertyName: property.name,

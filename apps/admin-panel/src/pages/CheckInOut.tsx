@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface BookingRow {
   id: string;
@@ -14,10 +15,12 @@ interface BookingRow {
 
 export function CheckInOut() {
   const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/bookings');
     if (response.ok) setBookings(await response.json());
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -32,6 +35,8 @@ export function CheckInOut() {
     await apiFetch(`/api/v1/bookings/${id}/${action}`, { method: 'POST' });
     await load();
   };
+
+  if (loading) return <PageSkeleton variant="table" label="Loading arrivals and departures" />;
 
   return (
     <div className="p-8">
