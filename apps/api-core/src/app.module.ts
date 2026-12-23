@@ -24,6 +24,7 @@ import { PublicModule } from './modules/public/public.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { FnbModule } from './modules/fnb/fnb.module';
+import { WellnessModule } from './modules/wellness/wellness.module';
 import { OutletStubsModule } from './modules/stubs/outlet-stubs.module';
 
 @Module({
@@ -55,6 +56,7 @@ import { OutletStubsModule } from './modules/stubs/outlet-stubs.module';
     PaymentsModule,
     PublicModule,
     FnbModule,
+    WellnessModule,
     OutletStubsModule,
   ],
   controllers: [AppController],

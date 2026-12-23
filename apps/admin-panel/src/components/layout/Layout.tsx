@@ -39,6 +39,13 @@ export function Layout() {
       ],
     },
     {
+      label: 'Wellness',
+      items: [
+        { name: 'Spa desk', path: '/spa', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Activities', path: '/activities', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+      ],
+    },
+    {
       label: 'Guest services',
       items: [
         { name: 'Guest directory', path: '/guests', show: roleAtLeast(user?.role, 'FRONT_DESK') },

@@ -21,6 +21,11 @@ import { MenuItem } from '../../modules/fnb/entities/menu-item.entity';
 import { InventoryItem } from '../../modules/fnb/entities/inventory-item.entity';
 import { RecipeLine } from '../../modules/fnb/entities/recipe-line.entity';
 import { DiningTable } from '../../modules/fnb/entities/dining-table.entity';
+import { SpaResource } from '../../modules/wellness/entities/spa-resource.entity';
+import { SpaService } from '../../modules/wellness/entities/spa-service.entity';
+import { ActivitySession } from '../../modules/wellness/entities/activity-session.entity';
+import { StayPackage } from '../../modules/wellness/entities/stay-package.entity';
+import { PackageInclusion } from '../../modules/wellness/entities/package-inclusion.entity';
 
 dotenv.config({ path: path.resolve(__dirname, '../../../../../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
@@ -298,6 +303,7 @@ async function seed() {
   }
 
   await seedRestaurant(app, property.id);
+  await seedWellness(app, property.id);
 
   await app.close();
 }
@@ -343,6 +349,74 @@ async function seedRestaurant(app: Awaited<ReturnType<typeof NestFactory.createA
     await tableRepo.save(tableRepo.create({ propertyId, label, seats: 4 }));
   }
   console.log('Restaurant menu and tables created');
+}
+
+async function seedWellness(app: Awaited<ReturnType<typeof NestFactory.createApplicationContext>>, propertyId: string) {
+  const resourceRepo = app.get(getRepositoryToken(SpaResource));
+  const serviceRepo = app.get(getRepositoryToken(SpaService));
+  const sessionRepo = app.get(getRepositoryToken(ActivitySession));
+  const packageRepo = app.get(getRepositoryToken(StayPackage));
+  const inclusionRepo = app.get(getRepositoryToken(PackageInclusion));
+  if ((await resourceRepo.count()) > 0) {
+    return;
+  }
+
+  await resourceRepo.save(resourceRepo.create({ propertyId, name: 'Treatment room 1' }));
+  await resourceRepo.save(resourceRepo.create({ propertyId, name: 'Treatment room 2' }));
+  const massage = await serviceRepo.save(serviceRepo.create({
+    propertyId,
+    name: 'Ayurveda massage',
+    durationMinutes: 60,
+    pricePaise: 350000,
+  }));
+  await serviceRepo.save(serviceRepo.create({
+    propertyId,
+    name: 'Head massage',
+    durationMinutes: 30,
+    pricePaise: 180000,
+  }));
+
+  const tomorrow = new Date();
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  tomorrow.setUTCHours(4, 30, 0, 0);
+  const walk = await sessionRepo.save(sessionRepo.create({
+    propertyId,
+    name: 'Plantation walk',
+    startsAt: tomorrow,
+    capacity: 8,
+    pricePaise: 80000,
+  }));
+  const tastingAt = new Date(tomorrow);
+  tastingAt.setUTCHours(9, 30, 0, 0);
+  await sessionRepo.save(sessionRepo.create({
+    propertyId,
+    name: 'Tea tasting',
+    startsAt: tastingAt,
+    capacity: 10,
+    pricePaise: 60000,
+  }));
+
+  const pack = await packageRepo.save(packageRepo.create({
+    propertyId,
+    code: 'HILLS',
+    name: 'Hills retreat',
+    pricePaise: 450000,
+  }));
+  await inclusionRepo.save(inclusionRepo.create({
+    propertyId,
+    packageId: pack.id,
+    kind: 'SPA',
+    refId: massage.id,
+    quantity: 1,
+  }));
+  await inclusionRepo.save(inclusionRepo.create({
+    propertyId,
+    packageId: pack.id,
+    kind: 'ACTIVITY',
+    refId: walk.id,
+    quantity: 2,
+  }));
+  console.log('Spa rooms, activities, and the hills package created');
 }
 
 seed().catch((error) => {
