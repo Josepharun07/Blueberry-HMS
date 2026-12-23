@@ -51,6 +51,12 @@ export const publicBookingSchema = z
   })
   .strict();
 
+export const switchPropertySchema = z
+  .object({
+    propertyId: uuid,
+  })
+  .strict();
+
 export const paymentSchema = z
   .object({
     amount: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Amount must be a decimal string'),

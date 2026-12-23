@@ -37,4 +37,14 @@ describe('capability deny-by-default', () => {
     expect(hasCapability(UserRole.OWNER, 'channel.manage')).toBe(true);
     expect(hasCapability(UserRole.MANAGER, 'channel.manage')).toBe(false);
   });
+
+  it('lets a manager read insights and refuses front desk export and property switching', () => {
+    expect(hasCapability(UserRole.MANAGER, 'insights.read')).toBe(true);
+    expect(hasCapability(UserRole.MANAGER, 'insights.refresh')).toBe(true);
+    expect(hasCapability(UserRole.MANAGER, 'insights.export')).toBe(false);
+    expect(hasCapability(UserRole.FRONT_DESK, 'insights.read')).toBe(false);
+    expect(hasCapability(UserRole.OWNER, 'insights.export')).toBe(true);
+    expect(hasCapability(UserRole.OWNER, 'property.switch')).toBe(true);
+    expect(hasCapability(UserRole.MANAGER, 'property.switch')).toBe(false);
+  });
 });

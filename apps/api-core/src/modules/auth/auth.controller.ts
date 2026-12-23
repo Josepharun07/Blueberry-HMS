@@ -10,7 +10,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { Authenticated } from '../../common/decorators/authenticated.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
-import { loginSchema } from '../../common/validation/schemas';
+import { loginSchema, switchPropertySchema } from '../../common/validation/schemas';
 
 interface SessionResponse {
   cookie: (name: string, value: string, options: Record<string, unknown>) => void;
@@ -26,6 +26,7 @@ interface SessionUser {
   status: string;
   csrf: string;
   sid: string;
+  propertyId: string;
 }
 
 @ApiTags('Authentication')
@@ -72,17 +73,32 @@ export class AuthController {
   @Authenticated()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  me(@CurrentUser() user: SessionUser) {
+  async me(@CurrentUser() user: SessionUser) {
     return {
-      user: {
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        status: user.status,
-      },
+      user: await this.authService.sessionProfile(user),
       csrfToken: user.csrf,
     };
+  }
+
+  @Get('properties')
+  @Authenticated()
+  @UseGuards(JwtAuthGuard)
+  properties(@CurrentUser() user: SessionUser) {
+    return this.authService.listSwitchableProperties(user.role, user.propertyId);
+  }
+
+  @Post('property')
+  @Authenticated()
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  switchProperty(
+    @CurrentUser() user: SessionUser,
+    @Body(new ZodValidationPipe(switchPropertySchema)) body: { propertyId: string },
+  ) {
+    return this.authService.switchProperty({
+      sid: user.sid,
+      role: user.role,
+      propertyId: body.propertyId,
+    });
   }
 }

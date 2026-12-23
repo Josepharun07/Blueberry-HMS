@@ -7,6 +7,7 @@ import { Booking, BookingStatus } from '../bookings/entities/booking.entity';
 import { OutletOrder } from '../fnb/entities/outlet-order.entity';
 import { OutletOrderStatus } from '../fnb/fnb-state';
 import { Property } from '../property/entities/property.entity';
+import { InsightsService } from '../insights/insights.service';
 import { NightAuditRun } from './entities/night-audit-run.entity';
 import {
   canCloseNightAudit,
@@ -22,6 +23,7 @@ export class NightAuditService {
     private readonly config: ConfigService,
     @InjectRepository(Property) private readonly properties: Repository<Property>,
     @InjectRepository(NightAuditRun) private readonly runs: Repository<NightAuditRun>,
+    private readonly insights: InsightsService,
   ) {}
 
   async status(propertyId: string) {
@@ -39,7 +41,7 @@ export class NightAuditService {
   }
 
   async run(propertyId: string, actorId: string) {
-    return this.dataSource.transaction(async (manager) => {
+    const result = await this.dataSource.transaction(async (manager) => {
       const property = await manager.findOne(Property, {
         where: { id: propertyId },
         lock: { mode: 'pessimistic_write' },
@@ -86,6 +88,15 @@ export class NightAuditService {
         canClose: status === NightAuditStatus.CLOSED,
       };
     });
+    if (!result.closedDate) {
+      return result;
+    }
+    try {
+      await this.insights.refresh(propertyId);
+      return { ...result, warehouseRefresh: 'ok' as const };
+    } catch {
+      return { ...result, warehouseRefresh: 'failed' as const };
+    }
   }
 
   private async ensureBusinessDate(propertyId: string): Promise<Property> {

@@ -24,6 +24,7 @@ import { ActivitiesPage } from './pages/ActivitiesPage';
 import { NightAuditPage } from './pages/NightAuditPage';
 import { PurchasingPage } from './pages/PurchasingPage';
 import { SearchPage } from './pages/SearchPage';
+import { InsightsPage } from './pages/InsightsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -97,6 +98,7 @@ export default function App() {
               <Route path="/night-audit" element={<NightAuditPage />} />
               <Route path="/purchasing" element={<PurchasingPage />} />
               <Route path="/search" element={<SearchPage />} />
+              <Route path="/insights" element={<InsightsPage />} />
             </Route>
           </Routes>
         </BrowserRouter>

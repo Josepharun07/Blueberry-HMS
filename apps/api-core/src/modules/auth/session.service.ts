@@ -53,6 +53,17 @@ export class SessionService {
     return session;
   }
 
+  async setProperty(sid: string, propertyId: string): Promise<StaffSession> {
+    const current = await this.require(sid);
+    const ttl = await this.redis.client.ttl(this.sidKey(sid));
+    if (ttl < 1) {
+      throw new UnauthorizedException('Session expired');
+    }
+    const updated: StaffSession = { ...current, propertyId };
+    await this.redis.client.set(this.sidKey(sid), JSON.stringify(updated), 'EX', ttl);
+    return updated;
+  }
+
   async rotate(
     refreshToken: string,
     next: { csrf: string; refreshToken: string },

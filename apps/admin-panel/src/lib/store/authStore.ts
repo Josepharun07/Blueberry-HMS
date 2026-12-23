@@ -7,6 +7,8 @@ export interface SessionUser {
   firstName: string;
   lastName: string;
   role: string;
+  propertyId?: string;
+  canSwitchProperty?: boolean;
 }
 
 interface AuthState {

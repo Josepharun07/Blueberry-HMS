@@ -31,6 +31,7 @@ import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { LocksModule } from './modules/locks/locks.module';
 import { ChannelsModule } from './modules/channels/channels.module';
 import { SearchModule } from './modules/search/search.module';
+import { InsightsModule } from './modules/insights/insights.module';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { SearchModule } from './modules/search/search.module';
     LocksModule,
     ChannelsModule,
     SearchModule,
+    InsightsModule,
   ],
   controllers: [AppController],
   providers: [

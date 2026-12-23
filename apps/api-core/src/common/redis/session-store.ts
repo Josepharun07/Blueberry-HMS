@@ -6,5 +6,6 @@ export interface SessionStoreClient {
   expire(key: string, ttlSeconds: number): Promise<unknown>;
   srem(key: string, member: string): Promise<unknown>;
   smembers(key: string): Promise<string[]>;
+  ttl(key: string): Promise<number>;
   quit(): Promise<unknown>;
 }

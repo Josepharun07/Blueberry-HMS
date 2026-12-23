@@ -99,6 +99,17 @@ export class PostgresSessionStore implements SessionStoreClient {
     return rows.map((row: { member: string }) => row.member);
   }
 
+  async ttl(key: string): Promise<number> {
+    await this.ensure();
+    const rows = await this.dataSource.query(
+      `SELECT GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (expires_at - NOW()))))::int AS ttl
+       FROM staff_session_kv
+       WHERE store_key = $1 AND expires_at > NOW()`,
+      [key],
+    );
+    return rows[0]?.ttl == null ? -2 : Number(rows[0].ttl);
+  }
+
   async quit(): Promise<void> {
     return;
   }
