@@ -26,6 +26,9 @@ export interface AppEnv {
   PROPERTY_LEGAL_NAME: string | null;
   PROPERTY_GSTIN: string | null;
   JWT_EXPIRES_MS: number;
+  REDIS_URL: string;
+  REFRESH_EXPIRES_IN: string;
+  REFRESH_EXPIRES_MS: number;
 }
 
 function required(config: Record<string, unknown>, key: string): string {
@@ -93,8 +96,19 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
 
   const jwtExpiresIn = required(config, 'JWT_EXPIRES_IN');
   const jwtExpiresMs = parseDurationMs(jwtExpiresIn);
-  if (nodeEnv === 'production' && jwtExpiresMs > 16 * 60 * 60 * 1000) {
-    throw new Error('JWT_EXPIRES_IN cannot exceed 16h in production');
+  if (jwtExpiresMs > 60 * 60 * 1000) {
+    throw new Error('JWT_EXPIRES_IN cannot exceed 1h');
+  }
+
+  const refreshExpiresIn = required(config, 'REFRESH_EXPIRES_IN');
+  const refreshExpiresMs = parseDurationMs(refreshExpiresIn);
+  if (refreshExpiresMs < jwtExpiresMs) {
+    throw new Error('REFRESH_EXPIRES_IN must be longer than JWT_EXPIRES_IN');
+  }
+
+  const redisUrl = required(config, 'REDIS_URL');
+  if (!/^redis:\/\//.test(redisUrl) && !/^rediss:\/\//.test(redisUrl)) {
+    throw new Error('REDIS_URL must be a redis:// or rediss:// URL');
   }
 
   const timeZone = required(config, 'PROPERTY_TIMEZONE');
@@ -126,6 +140,9 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     PROPERTY_LEGAL_NAME: legalName,
     PROPERTY_GSTIN: gstin,
     JWT_EXPIRES_MS: jwtExpiresMs,
+    REDIS_URL: redisUrl,
+    REFRESH_EXPIRES_IN: refreshExpiresIn,
+    REFRESH_EXPIRES_MS: refreshExpiresMs,
   };
 }
 

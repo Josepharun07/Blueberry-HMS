@@ -33,12 +33,14 @@ export class PropertyController {
   }
 
   @Get()
+  @Roles(UserRole.FRONT_DESK)
   @ApiOperation({ summary: 'Get all properties' })
   findAll() {
     return this.propertyService.findAll();
   }
 
   @Get('active')
+  @Roles(UserRole.FRONT_DESK)
   @ApiOperation({ summary: 'Get the active property' })
   getActive() {
     return this.propertyService.getActiveProperty();

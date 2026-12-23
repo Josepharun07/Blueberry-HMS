@@ -12,6 +12,9 @@ export class Guest {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ name: 'property_id', type: 'uuid', nullable: true })
+  propertyId: string | null;
+
   @Column()
   firstName: string;
 

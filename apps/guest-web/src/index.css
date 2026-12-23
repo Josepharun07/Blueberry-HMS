@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  background: #f3f0e8;
+  color: #1b2430;
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+h1, h2, .display {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 500;
+}

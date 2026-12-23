@@ -1,0 +1,63 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { apiFetch } from '../lib/api/http';
+
+interface PaymentRow {
+  id: string;
+  bookingId: string;
+  confirmationNumber: string | null;
+  guestName: string | null;
+  entryType: string;
+  paymentMethod: string;
+  amount: string;
+  createdAt: string;
+}
+
+export function PaymentsPage() {
+  const [rows, setRows] = useState<PaymentRow[]>([]);
+
+  useEffect(() => {
+    apiFetch('/api/v1/payments')
+      .then(async (response) => {
+        if (response.ok) setRows(await response.json());
+      })
+      .catch(() => undefined);
+  }, []);
+
+  return (
+    <div className="p-8">
+      <div className="page-kicker">Guest services</div>
+      <h1 className="display text-4xl mt-2">Payments and invoices</h1>
+      <p className="text-gray-600 mt-2">Receipts post to the stay folio. Card numbers are never stored.</p>
+      <div className="card mt-6 overflow-auto">
+        <table className="w-full text-sm">
+          <thead className="text-left text-gray-500">
+            <tr>
+              <th className="py-2">Guest</th>
+              <th>Reservation</th>
+              <th>Amount</th>
+              <th>Method</th>
+              <th>Type</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-t border-[#ece7dc]">
+                <td className="py-3">{row.guestName}</td>
+                <td>{row.confirmationNumber}</td>
+                <td>₹{row.amount}</td>
+                <td>{row.paymentMethod}</td>
+                <td>{row.entryType}</td>
+                <td><Link to={`/reservations/${row.bookingId}`}>View</Link></td>
+              </tr>
+            ))}
+            {rows.length === 0 && (
+              <tr><td className="py-6 text-gray-500" colSpan={6}>No receipts yet. Record a payment from a reservation.</td></tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

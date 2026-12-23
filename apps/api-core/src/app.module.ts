@@ -9,14 +9,21 @@ import { CsrfGuard } from './common/guards/csrf.guard';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { LoggingModule } from './common/logging/logging.module';
+import { RedisModule } from './common/redis/redis.module';
 import { validateEnv } from './config/env.validation';
 import { getTypeOrmConfig } from './config/typeorm.config';
 import { AuthModule } from './modules/auth/auth.module';
 import { BookingsModule } from './modules/bookings/bookings.module';
+import { FolioModule } from './modules/folio/folio.module';
 import { GuestsModule } from './modules/guests/guests.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { OutboxModule } from './modules/outbox/outbox.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { PropertyModule } from './modules/property/property.module';
+import { PublicModule } from './modules/public/public.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
+import { OutletStubsModule } from './modules/stubs/outlet-stubs.module';
 
 @Module({
   imports: [
@@ -33,6 +40,7 @@ import { RoomsModule } from './modules/rooms/rooms.module';
       useFactory: (configService: ConfigService) => getTypeOrmConfig(configService),
       inject: [ConfigService],
     }),
+    RedisModule,
     LoggingModule,
     AuthModule,
     PropertyModule,
@@ -40,6 +48,12 @@ import { RoomsModule } from './modules/rooms/rooms.module';
     GuestsModule,
     RoomsModule,
     ReportsModule,
+    FolioModule,
+    OutboxModule,
+    NotificationsModule,
+    PaymentsModule,
+    PublicModule,
+    OutletStubsModule,
   ],
   controllers: [AppController],
   providers: [

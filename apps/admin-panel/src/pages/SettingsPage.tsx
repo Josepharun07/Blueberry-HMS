@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react';
+import { apiFetch } from '../lib/api/http';
+import { useAuthStore } from '../lib/store/authStore';
+import { roleAtLeast } from '../lib/roles';
+import { Staff } from './Staff';
+import { PropertySettings } from './PropertySettings';
+
+interface StaffUser {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}
+
+export function SettingsPage() {
+  const user = useAuthStore((s) => s.user);
+  const [staff, setStaff] = useState<StaffUser[]>([]);
+
+  useEffect(() => {
+    if (!roleAtLeast(user?.role, 'MANAGER')) return;
+    apiFetch('/api/v1/users')
+      .then(async (response) => {
+        if (response.ok) setStaff(await response.json());
+      })
+      .catch(() => undefined);
+  }, [user?.role]);
+
+  return (
+    <div className="p-8 space-y-6">
+      <div>
+        <div className="page-kicker">Control</div>
+        <h1 className="display text-4xl mt-2">Settings</h1>
+      </div>
+      <div className="card">
+        <div className="page-kicker">User profile</div>
+        <h2 className="text-2xl mt-2">{user?.firstName} {user?.lastName}</h2>
+        <p className="text-gray-600 mt-1">{user?.email}</p>
+        <p className="text-sm mt-2">Role {user?.role}</p>
+      </div>
+      <div className="card">
+        <div className="page-kicker">Roles and permissions</div>
+        <p className="text-sm text-gray-600 mt-2">
+          Capabilities are deny-by-default. Front desk can run the stay. Housekeeping can change room status. Kitchen can reach the POS and KDS stubs only.
+        </p>
+        <ul className="mt-4 text-sm space-y-1">
+          {staff.map((person) => (
+            <li key={person.id}>{person.firstName} {person.lastName} · {person.role}</li>
+          ))}
+        </ul>
+      </div>
+      {roleAtLeast(user?.role, 'OWNER') && <Staff />}
+      {roleAtLeast(user?.role, 'OWNER') && <PropertySettings />}
+    </div>
+  );
+}

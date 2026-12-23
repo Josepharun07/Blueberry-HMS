@@ -4,19 +4,20 @@
   "private": true,
   "description": "Blueberry Hotel Management Suite",
   "scripts": {
-    "dev": "concurrently -n \"API,ADMIN\" -c \"blue,green\" \"pnpm run dev:api\" \"pnpm run dev:admin\"",
+    "dev": "concurrently -n \"API,ADMIN,GUEST\" -c \"blue,green,magenta\" \"pnpm run dev:api\" \"pnpm run dev:admin\" \"pnpm run dev:guest\"",
     "dev:api": "pnpm --filter @blueberry/api-core run dev",
     "dev:admin": "pnpm --filter admin-panel run dev",
-    "build": "pnpm --filter @blueberry/api-core run build && pnpm --filter admin-panel run build",
+    "dev:guest": "pnpm --filter @blueberry/guest-web run dev",
+    "build": "pnpm --filter @blueberry/api-core run build && pnpm --filter admin-panel run build && pnpm --filter @blueberry/guest-web run build",
+    "test": "pnpm --filter @blueberry/api-core test && pnpm --filter admin-panel test",
+    "test:integration": "pnpm --filter @blueberry/api-core test:integration",
+    "seed": "pnpm --filter @blueberry/api-core seed",
     "start": "pnpm --filter @blueberry/api-core run start:prod",
     "docker:up": "docker-compose up -d",
     "docker:down": "docker-compose down",
     "docker:logs": "docker-compose logs -f",
     "docker:restart": "docker-compose restart",
-    "clean": "rm -rf node_modules apps/*/node_modules apps/*/dist",
-    "test": "jest",
-    "test:watch": "jest --watch",
-    "test:cov": "jest --coverage"
+    "clean": "rm -rf node_modules apps/*/node_modules apps/*/dist"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"

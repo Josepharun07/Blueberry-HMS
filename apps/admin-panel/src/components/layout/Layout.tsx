@@ -17,84 +17,77 @@ export function Layout() {
     }
   };
 
-  const navigation = [
-    { name: 'Dashboard', path: '/', icon: '📊', show: true },
-    { name: 'Bookings', path: '/bookings', icon: '📅', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-    { name: 'Rooms', path: '/rooms', icon: '🛏️', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
-    { name: 'Housekeeping', path: '/housekeeping', icon: '🧹', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
-    { name: 'Guests', path: '/guests', icon: '👥', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-    { name: 'Staff', path: '/staff', icon: '🪪', show: roleAtLeast(user?.role, 'MANAGER') },
-    { name: 'Property', path: '/property', icon: '🏨', show: roleAtLeast(user?.role, 'OWNER') },
-  ].filter((item) => item.show);
+  const groups = [
+    {
+      label: 'Overview',
+      items: [{ name: 'Dashboard', path: '/', show: true }],
+    },
+    {
+      label: 'Reservation management',
+      items: [
+        { name: 'Reservations', path: '/reservations', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Room management', path: '/rooms', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
+        { name: 'Check-in / check-out', path: '/check-in', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Calendar', path: '/calendar', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+      ],
+    },
+    {
+      label: 'Guest services',
+      items: [
+        { name: 'Guest directory', path: '/guests', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Payments & invoices', path: '/payments', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+      ],
+    },
+    {
+      label: 'System',
+      items: [
+        { name: 'Notifications', path: '/notifications', show: true },
+        { name: 'Settings', path: '/settings', show: true },
+        { name: 'Housekeeping', path: '/housekeeping', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
+      ],
+    },
+  ];
 
   const isActive = (path: string) => {
     if (path === '/') return location.pathname === '/';
-    return location.pathname.startsWith(path);
+    return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white border-r border-gray-200 flex flex-col">
-        {/* Logo */}
-        <div className="h-16 flex items-center px-6 border-b border-gray-200">
-          <div className="w-10 h-10 bg-primary-600 rounded-lg flex items-center justify-center mr-3">
-            <span className="text-white font-bold text-xl">B</span>
-          </div>
-          <div>
-            <div className="font-bold text-gray-900">Blueberry HMS</div>
-            <div className="text-xs text-gray-500">Front desk</div>
-          </div>
+    <div className="min-h-screen bg-[#f4f1ea] flex">
+      <aside className="w-72 bg-[#172033] text-white flex flex-col">
+        <div className="px-6 py-7 border-b border-white/10">
+          <div className="text-xs tracking-[0.25em] uppercase text-[#c9d4e5]">Blueberry Hills</div>
+          <div className="display text-2xl mt-2">Stay desk</div>
         </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 px-4 py-6 space-y-1">
-          {navigation.map((item) => (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`
-                flex items-center px-4 py-3 rounded-lg text-sm font-medium transition-colors
-                ${isActive(item.path)
-                  ? 'bg-primary-50 text-primary-700'
-                  : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }
-              `}
-            >
-              <span className="text-xl mr-3">{item.icon}</span>
-              {item.name}
-            </Link>
-          ))}
-        </nav>
-
-        {/* User Profile */}
-        <div className="p-4 border-t border-gray-200">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center min-w-0">
-              <div className="w-8 h-8 bg-primary-100 rounded-full flex items-center justify-center flex-shrink-0">
-                <span className="text-primary-700 font-medium text-sm">
-                  {user?.firstName?.[0]}{user?.lastName?.[0]}
-                </span>
-              </div>
-              <div className="ml-3 min-w-0">
-                <p className="text-sm font-medium text-gray-700 truncate">
-                  {user?.firstName} {user?.lastName}
-                </p>
-                <p className="text-xs text-gray-500 truncate">{user?.role}</p>
+        <nav className="flex-1 px-4 py-6 space-y-6 overflow-auto">
+          {groups.map((group) => (
+            <div key={group.label}>
+              <div className="px-3 mb-2 text-[11px] uppercase tracking-[0.18em] text-[#93a4bb]">{group.label}</div>
+              <div className="space-y-1">
+                {group.items.filter((item) => item.show).map((item) => (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`block px-3 py-2 rounded-xl text-sm ${
+                      isActive(item.path) ? 'bg-white text-[#172033]' : 'text-[#d5deea] hover:bg-white/10'
+                    }`}
+                  >
+                    {item.name}
+                  </Link>
+                ))}
               </div>
             </div>
-            <button
-              onClick={logout}
-              className="ml-2 text-gray-400 hover:text-gray-600"
-              title="Logout"
-            >
-              🚪
-            </button>
-          </div>
+          ))}
+        </nav>
+        <div className="p-4 border-t border-white/10">
+          <div className="text-sm">{user?.firstName} {user?.lastName}</div>
+          <div className="text-xs text-[#93a4bb] mb-3">{user?.role}</div>
+          <button onClick={() => void logout()} className="text-sm text-[#d5deea] hover:text-white">
+            Sign out
+          </button>
         </div>
       </aside>
-
-      {/* Main Content */}
       <main className="flex-1 overflow-auto">
         <Outlet />
       </main>

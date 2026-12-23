@@ -2,10 +2,18 @@ import { NestFactory } from '@nestjs/core';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
 import { AppModule } from '../../app.module';
-import { Room, RoomType } from '../../modules/rooms/entities/room.entity';
+import { Room, RoomStatus, RoomType } from '../../modules/rooms/entities/room.entity';
 import { User } from '../../modules/user/entities/user.entity';
 import { UserRole } from '../../common/enums/user-role.enum';
 import { UserStatus } from '../../common/enums/user-status.enum';
+import { Property } from '../../modules/property/entities/property.entity';
+import { Guest } from '../../modules/guests/entities/guest.entity';
+import { Booking, BookingStatus, PaymentStatus } from '../../modules/bookings/entities/booking.entity';
+import { StaffNotification } from '../../modules/notifications/entities/staff-notification.entity';
+import { DataSource } from 'typeorm';
+import { FolioService } from '../../modules/folio/folio.service';
+import { Folio } from '../../modules/folio/entities/folio.entity';
+import { decimalToPaise } from '../../common/money/money';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -35,36 +43,220 @@ async function seed() {
   const app = await NestFactory.createApplicationContext(AppModule);
   const roomRepo = app.get(getRepositoryToken(Room));
   const userRepo = app.get(getRepositoryToken(User));
+  const propertyRepo = app.get(getRepositoryToken(Property));
+  const guestRepo = app.get(getRepositoryToken(Guest));
+  const bookingRepo = app.get(getRepositoryToken(Booking));
+  const notificationRepo = app.get(getRepositoryToken(StaffNotification));
+  const folioRepo = app.get(getRepositoryToken(Folio));
+  const folios = app.get(FolioService);
+  const dataSource = app.get(DataSource);
 
-  const existingAdmin = await userRepo.findOne({ where: { email } });
-  if (!existingAdmin) {
-    const user = userRepo.create({
-      email,
-      password: await bcrypt.hash(password, 12),
-      firstName,
-      lastName,
-      role: UserRole.SUPER_ADMIN,
-      status: UserStatus.ACTIVE,
-    });
-    await userRepo.save(user);
-    console.log('Admin account created');
-  } else {
-    console.log('Admin account already exists');
+  let property = await propertyRepo.findOne({ where: { isActive: true } });
+  if (!property) {
+    property = await propertyRepo.save(
+      propertyRepo.create({
+        name: 'Blueberry Hills',
+        tagline: 'A hill resort above the tea gardens of Munnar',
+        domainUrl: 'blueberryhillsmunnar.in',
+        address: 'Chithirapuram',
+        city: 'Munnar',
+        state: 'Kerala',
+        country: 'India',
+        phone: '+91 4865 230 100',
+        email: 'stay@blueberryhillsmunnar.in',
+        isActive: true,
+        settings: {},
+      }),
+    );
+    console.log('Property created');
+  }
+
+  const staff = [
+    { email, password, firstName, lastName, role: UserRole.SUPER_ADMIN },
+    {
+      email: 'desk@blueberryhills.example',
+      password: 'BlueberryDesk!2026',
+      firstName: 'Meera',
+      lastName: 'Nair',
+      role: UserRole.FRONT_DESK,
+    },
+    {
+      email: 'hk@blueberryhills.example',
+      password: 'BlueberryHouse!2026',
+      firstName: 'Anil',
+      lastName: 'Kumar',
+      role: UserRole.HOUSEKEEPING,
+    },
+    {
+      email: 'manager@blueberryhills.example',
+      password: 'BlueberryManage!2026',
+      firstName: 'Sara',
+      lastName: 'Thomas',
+      role: UserRole.MANAGER,
+    },
+  ];
+
+  for (const person of staff) {
+    const existing = await userRepo.findOne({ where: { email: person.email } });
+    if (!existing) {
+      await userRepo.save(
+        userRepo.create({
+          email: person.email,
+          password: await bcrypt.hash(person.password, 12),
+          firstName: person.firstName,
+          lastName: person.lastName,
+          role: person.role,
+          status: UserStatus.ACTIVE,
+          propertyId: property.id,
+        }),
+      );
+      console.log(`Staff account created for ${person.role}`);
+    } else if (!existing.propertyId) {
+      existing.propertyId = property.id;
+      await userRepo.save(existing);
+    }
   }
 
   if ((await roomRepo.count()) === 0) {
     const rooms = [
-      { roomNumber: '101', floor: 1, type: RoomType.STANDARD, basePrice: '3500.00', maxOccupancy: 2 },
-      { roomNumber: '102', floor: 1, type: RoomType.STANDARD, basePrice: '3500.00', maxOccupancy: 2 },
-      { roomNumber: '201', floor: 2, type: RoomType.DELUXE, basePrice: '5500.00', maxOccupancy: 3 },
-      { roomNumber: '202', floor: 2, type: RoomType.DELUXE, basePrice: '5500.00', maxOccupancy: 3 },
-      { roomNumber: '301', floor: 3, type: RoomType.SUITE, basePrice: '8500.00', maxOccupancy: 4 },
-      { roomNumber: '302', floor: 3, type: RoomType.FAMILY, basePrice: '7500.00', maxOccupancy: 5 },
+      { roomNumber: '101', floor: 1, type: RoomType.STANDARD, basePrice: '3500.00', maxOccupancy: 2, viewType: 'Garden', description: 'Garden room with a quiet sit-out' },
+      { roomNumber: '102', floor: 1, type: RoomType.STANDARD, basePrice: '3500.00', maxOccupancy: 2, viewType: 'Valley', description: 'Valley room facing the morning mist' },
+      { roomNumber: '201', floor: 2, type: RoomType.DELUXE, basePrice: '5500.00', maxOccupancy: 3, viewType: 'Tea estate', description: 'Deluxe room with a balcony over the estate' },
+      { roomNumber: '202', floor: 2, type: RoomType.DELUXE, basePrice: '5500.00', maxOccupancy: 3, viewType: 'Tea estate', description: 'Deluxe room with a writing desk' },
+      { roomNumber: '301', floor: 3, type: RoomType.SUITE, basePrice: '8500.00', maxOccupancy: 4, viewType: 'Panoramic', description: 'Suite with a separate sitting room' },
+      { roomNumber: '302', floor: 3, type: RoomType.FAMILY, basePrice: '7500.00', maxOccupancy: 5, viewType: 'Garden', description: 'Family room with two sleeping areas' },
     ];
     for (const roomData of rooms) {
-      await roomRepo.save(roomRepo.create(roomData));
+      await roomRepo.save(
+        roomRepo.create({
+          ...roomData,
+          propertyId: property.id,
+          status: RoomStatus.AVAILABLE,
+          amenities: ['WiFi', 'Hot water'],
+        }),
+      );
     }
     console.log('Room inventory created');
+  } else {
+    await roomRepo
+      .createQueryBuilder()
+      .update(Room)
+      .set({ propertyId: property.id })
+      .where('property_id IS NULL')
+      .execute();
+  }
+
+  if ((await guestRepo.count()) === 0) {
+    const guests = [
+      { firstName: 'Emma', lastName: 'Wilson', email: 'emma.wilson@example.com', phone: '+919800000101', city: 'Kochi', country: 'India' },
+      { firstName: 'Michael', lastName: 'Brown', email: 'michael.brown@example.com', phone: '+919800000102', city: 'Bengaluru', country: 'India' },
+      { firstName: 'Daniel', lastName: 'Johnson', email: 'daniel.johnson@example.com', phone: '+919800000103', city: 'Chennai', country: 'India' },
+      { firstName: 'Sophie', lastName: 'Davis', email: 'sophie.davis@example.com', phone: '+919800000104', city: 'Mumbai', country: 'India' },
+    ];
+    for (const guest of guests) {
+      await guestRepo.save(
+        guestRepo.create({
+          ...guest,
+          propertyId: property.id,
+          idType: 'passport',
+          idNumber: `SEED-${guest.phone.slice(-4)}`,
+          nationality: 'Indian',
+        }),
+      );
+    }
+    console.log('Guest directory created');
+  }
+
+  await guestRepo
+    .createQueryBuilder()
+    .update(Guest)
+    .set({ idType: 'passport', idNumber: 'SEED-DEMO', nationality: 'Indian', propertyId: property.id })
+    .where('id_number IS NULL')
+    .execute();
+
+  if ((await bookingRepo.count()) === 0) {
+    const guests = await guestRepo.find({ order: { createdAt: 'ASC' } });
+    const rooms = await roomRepo.find({ order: { roomNumber: 'ASC' } });
+    const today = new Date();
+    const iso = (offset: number) => {
+      const date = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + offset));
+      return date.toISOString().slice(0, 10);
+    };
+    const samples = [
+      { guest: guests[0], room: rooms[2], checkIn: iso(0), checkOut: iso(2), status: BookingStatus.CONFIRMED, total: '12320.00' },
+      { guest: guests[1], room: rooms[0], checkIn: iso(-1), checkOut: iso(1), status: BookingStatus.CHECKED_IN, total: '7840.00' },
+      { guest: guests[2], room: rooms[4], checkIn: iso(3), checkOut: iso(6), status: BookingStatus.CONFIRMED, total: '28560.00' },
+      { guest: guests[3], room: rooms[1], checkIn: iso(-4), checkOut: iso(-2), status: BookingStatus.CHECKED_OUT, total: '7840.00' },
+    ];
+    for (const sample of samples) {
+      if (!sample.guest || !sample.room) continue;
+      const nights = Math.round(
+        (Date.parse(`${sample.checkOut}T00:00:00Z`) - Date.parse(`${sample.checkIn}T00:00:00Z`)) / 86_400_000,
+      );
+      await bookingRepo.save(
+        bookingRepo.create({
+          propertyId: property.id,
+          guestId: sample.guest.id,
+          roomId: sample.room.id,
+          checkInDate: sample.checkIn,
+          checkOutDate: sample.checkOut,
+          numberOfGuests: 2,
+          numberOfNights: nights,
+          roomRate: sample.room.basePrice,
+          taxAmount: '0.00',
+          discountAmount: '0.00',
+          totalAmount: sample.total,
+          paidAmount: sample.status === BookingStatus.CHECKED_OUT ? sample.total : '0.00',
+          status: sample.status,
+          paymentStatus: sample.status === BookingStatus.CHECKED_OUT ? PaymentStatus.PAID : PaymentStatus.PENDING,
+          bookingSource: 'seed',
+          confirmationNumber: `BHSEED${sample.room.roomNumber}`,
+        }),
+      );
+      if (sample.status === BookingStatus.CHECKED_IN) {
+        sample.room.status = RoomStatus.OCCUPIED;
+        await roomRepo.save(sample.room);
+      }
+      if (sample.status === BookingStatus.CHECKED_OUT) {
+        sample.room.status = RoomStatus.CLEANING;
+        await roomRepo.save(sample.room);
+      }
+    }
+    console.log('Sample reservations created');
+  }
+
+  await bookingRepo.query(`
+    UPDATE bookings
+    SET number_of_nights = (check_out_date - check_in_date)
+    WHERE confirmation_number LIKE 'BHSEED%'
+  `);
+
+  const bookings = await bookingRepo.find();
+  for (const booking of bookings) {
+    const existingFolio = await folioRepo.findOne({ where: { bookingId: booking.id } });
+    if (existingFolio || !booking.propertyId) continue;
+    await dataSource.transaction(async (manager) => {
+      await folios.openForBooking(manager, {
+        propertyId: booking.propertyId as string,
+        bookingId: booking.id,
+        guestId: booking.guestId,
+        roomPaise: decimalToPaise(booking.totalAmount),
+        discountPaise: 0,
+        taxPaise: 0,
+      });
+    });
+  }
+
+  if ((await notificationRepo.count()) === 0) {
+    await notificationRepo.save(
+      notificationRepo.create({
+        propertyId: property.id,
+        category: 'system',
+        title: 'Desk is ready',
+        body: 'Blueberry Hills demo data is loaded for the stay desk.',
+        href: '/',
+      }),
+    );
   }
 
   await app.close();

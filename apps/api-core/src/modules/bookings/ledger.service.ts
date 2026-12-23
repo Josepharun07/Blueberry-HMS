@@ -18,6 +18,8 @@ import {
 } from '../../common/money/money';
 import { Booking, BookingStatus, PaymentStatus } from './entities/booking.entity';
 import { Payment, PaymentEntryType, PaymentMethod } from './entities/payment.entity';
+import { FolioService } from '../folio/folio.service';
+import { OutboxService } from '../outbox/outbox.service';
 
 const IDEMPOTENCY_KEY = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -37,6 +39,8 @@ export class LedgerService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly logger: CustomLoggerService,
+    private readonly folios: FolioService,
+    private readonly outbox: OutboxService,
   ) {}
 
   async recordReceipt(input: {
@@ -150,6 +154,18 @@ export class LedgerService {
     });
     const saved = await manager.save(payment);
     const status = await this.persistPaid(manager, booking, nextPaid, totalPaise);
+    await this.folios.postPayment(manager, booking.id, saved.id, input.receiptPaise);
+    if (booking.propertyId) {
+      await this.outbox.enqueue(manager, {
+        propertyId: booking.propertyId,
+        eventType: 'PaymentRecorded',
+        payload: {
+          bookingId: booking.id,
+          confirmationNumber: booking.confirmationNumber,
+          paymentId: saved.id,
+        },
+      });
+    }
 
     this.logger.audit('RECEIPT_RECORDED', input.userId, {
       bookingId: booking.id,
@@ -223,6 +239,7 @@ export class LedgerService {
     });
     const saved = await manager.save(payment);
     const status = await this.persistPaid(manager, booking, nextPaid, this.totalPaise(booking));
+    await this.folios.postReversal(manager, booking.id, saved.id, reversalPaise);
 
     this.logger.audit('RECEIPT_REVERSED', input.userId, {
       bookingId: booking.id,
