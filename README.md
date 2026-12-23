@@ -45,14 +45,17 @@ Fill `.env`. Required values:
 - `DB_PASSWORD` at least 12 characters
 - `JWT_SECRET` at least 32 characters, not a known placeholder
 - `JWT_EXPIRES_IN=15m` and `REFRESH_EXPIRES_IN=7d`
-- `REDIS_URL=redis://127.0.0.1:6379`
+- `SESSION_STORE=redis` and `REDIS_URL=redis://127.0.0.1:6379`, or `SESSION_STORE=postgres` when staff sessions should live in the same database
+- `DB_SSL=true` when the database requires TLS
 - `CORS_ORIGINS` must list the staff and guest origins, never `*`
 - `TAX_ROOM_BASIS_POINTS` and `MAX_DISCOUNT_BASIS_POINTS`
 - `PROPERTY_TIMEZONE=Asia/Kolkata`
 - `SEED_ADMIN_PASSWORD`, `SEED_DESK_PASSWORD`, `SEED_MANAGER_PASSWORD`, and `SEED_HOUSEKEEPING_PASSWORD`, each at least 12 characters, when seeding
 - `SEED_INTEGRATION_PASSWORD` at least 12 characters when running the integration test
 
-Set `VITE_API_URL=http://localhost:4000` in both web apps. Open the staff site at `http://localhost:5173` so the session cookie stays on the same site as the API.
+Set `VITE_API_URL=http://localhost:4000` in both web apps for local development. Open the staff site at `http://localhost:5173` so the session cookie stays on the same site as the API.
+
+The hosted staff site at `https://app.blueberryhillsmunnar.in` leaves `VITE_API_URL` empty and calls `/api/v1` on the same host. The Vercel build compiles the Nest API and rewrites `/api/v1/*` to that function, including nested routes such as `/api/v1/auth/login`. Production needs `NODE_ENV=production`, `DB_SYNCHRONIZE=false`, `DB_SSL=true`, `SESSION_STORE=postgres` unless a hosted Redis URL is configured, a `JWT_SECRET`, and `CORS_ORIGINS` that includes `https://app.blueberryhillsmunnar.in`. Those values stay in the deployment environment. They are not committed.
 
 Create the database, then:
 
@@ -68,16 +71,16 @@ pnpm dev
 | Staff admin | http://localhost:5173 |
 | Guest site | http://localhost:5174 |
 
-### Demo accounts (local seed only)
+### Demo accounts
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Super admin | value of `SEED_ADMIN_EMAIL` | value of `SEED_ADMIN_PASSWORD` |
-| Front desk | `desk@blueberryhills.example` | value of `SEED_DESK_PASSWORD` |
-| Manager | `manager@blueberryhills.example` | value of `SEED_MANAGER_PASSWORD` |
-| Housekeeping | `hk@blueberryhills.example` | value of `SEED_HOUSEKEEPING_PASSWORD` |
+| Super admin | `hannah.h@example.com` | value of `SEED_ADMIN_PASSWORD` |
+| Front desk | `zara.a@example.net` | value of `SEED_DESK_PASSWORD` |
+| Manager | `vicki@example.com` | value of `SEED_MANAGER_PASSWORD` |
+| Housekeeping | `fiona.g@example.net` | value of `SEED_HOUSEKEEPING_PASSWORD` |
 
-Choose local demo passwords in `.env`. Do not commit those values, and do not reuse them outside a laptop demo.
+Passwords are at least 12 characters. They live only in the local or deployment environment. They are not stored in git. Seeding stays off unless `SEED_ENABLED=true`. Production seeding also requires the one-time `SEED_ALLOW_PRODUCTION=true` override, and that override should not be left enabled.
 
 ## Security controls that are implemented
 

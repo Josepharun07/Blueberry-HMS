@@ -1,12 +1,23 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { InjectDataSource } from '@nestjs/typeorm';
 import Redis from 'ioredis';
+import { DataSource } from 'typeorm';
+import { PostgresSessionStore } from './postgres-session.store';
+import { SessionStoreClient } from './session-store';
 
 @Injectable()
 export class RedisService implements OnModuleDestroy {
-  readonly client: Redis;
+  readonly client: SessionStoreClient;
 
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    @InjectDataSource() dataSource: DataSource,
+  ) {
+    if (config.get<string>('SESSION_STORE') === 'postgres') {
+      this.client = new PostgresSessionStore(dataSource);
+      return;
+    }
     this.client = new Redis(config.getOrThrow<string>('REDIS_URL'), {
       maxRetriesPerRequest: 2,
       enableReadyCheck: true,
@@ -19,6 +30,9 @@ export class RedisService implements OnModuleDestroy {
   }
 
   async ping(): Promise<boolean> {
-    return (await this.client.ping()) === 'PONG';
+    if ('ping' in this.client && typeof this.client.ping === 'function') {
+      return (await (this.client as Redis).ping()) === 'PONG';
+    }
+    return true;
   }
 }
