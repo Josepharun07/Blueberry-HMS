@@ -57,6 +57,24 @@ export class FolioService {
     return folio;
   }
 
+  async postCharge(
+    manager: EntityManager,
+    bookingId: string,
+    input: { amountPaise: number; description: string; sourceType: string; sourceId: string },
+  ): Promise<void> {
+    const folio = await manager.findOne(Folio, { where: { bookingId } });
+    if (!folio || folio.status !== FolioStatus.OPEN) {
+      throw new NotFoundException('Open folio not found');
+    }
+    await this.append(manager, folio, {
+      kind: FolioLineKind.CHARGE,
+      amountPaise: input.amountPaise,
+      description: input.description,
+      sourceType: input.sourceType,
+      sourceId: input.sourceId,
+    });
+  }
+
   async postPayment(
     manager: EntityManager,
     bookingId: string,

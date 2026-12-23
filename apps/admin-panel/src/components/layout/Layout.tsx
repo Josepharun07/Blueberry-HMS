@@ -32,6 +32,13 @@ export function Layout() {
       ],
     },
     {
+      label: 'Restaurant',
+      items: [
+        { name: 'POS floor', path: '/pos', show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Kitchen display', path: '/kds', show: user?.role === 'KITCHEN' || roleAtLeast(user?.role, 'MANAGER') },
+      ],
+    },
+    {
       label: 'Guest services',
       items: [
         { name: 'Guest directory', path: '/guests', show: roleAtLeast(user?.role, 'FRONT_DESK') },

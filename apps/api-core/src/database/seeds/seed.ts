@@ -16,6 +16,11 @@ import { DataSource } from 'typeorm';
 import { FolioService } from '../../modules/folio/folio.service';
 import { Folio } from '../../modules/folio/entities/folio.entity';
 import { decimalToPaise } from '../../common/money/money';
+import { PrepStation } from '../../modules/fnb/entities/prep-station.entity';
+import { MenuItem } from '../../modules/fnb/entities/menu-item.entity';
+import { InventoryItem } from '../../modules/fnb/entities/inventory-item.entity';
+import { RecipeLine } from '../../modules/fnb/entities/recipe-line.entity';
+import { DiningTable } from '../../modules/fnb/entities/dining-table.entity';
 
 dotenv.config({ path: path.resolve(__dirname, '../../../../../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
@@ -47,6 +52,7 @@ async function seed() {
   const deskPassword = required('SEED_DESK_PASSWORD');
   const housekeepingPassword = required('SEED_HOUSEKEEPING_PASSWORD');
   const managerPassword = required('SEED_MANAGER_PASSWORD');
+  const kitchenPassword = process.env.SEED_KITCHEN_PASSWORD?.trim() ?? '';
   for (const [name, value] of [
     ['SEED_DESK_PASSWORD', deskPassword],
     ['SEED_HOUSEKEEPING_PASSWORD', housekeepingPassword],
@@ -112,6 +118,18 @@ async function seed() {
       role: UserRole.MANAGER,
     },
   ];
+  if (kitchenPassword) {
+    if (kitchenPassword.length < 12) {
+      throw new Error('SEED_KITCHEN_PASSWORD must be at least 12 characters');
+    }
+    staff.push({
+      email: 'kitchen@blueberryhillsmunnar.in',
+      password: kitchenPassword,
+      firstName: 'Ravi',
+      lastName: 'Menon',
+      role: UserRole.KITCHEN,
+    });
+  }
 
   for (const person of staff) {
     const existing = await userRepo.findOne({ where: { email: person.email } });
@@ -279,7 +297,52 @@ async function seed() {
     );
   }
 
+  await seedRestaurant(app, property.id);
+
   await app.close();
+}
+
+async function seedRestaurant(app: Awaited<ReturnType<typeof NestFactory.createApplicationContext>>, propertyId: string) {
+  const stationRepo = app.get(getRepositoryToken(PrepStation));
+  const menuRepo = app.get(getRepositoryToken(MenuItem));
+  const inventoryRepo = app.get(getRepositoryToken(InventoryItem));
+  const recipeRepo = app.get(getRepositoryToken(RecipeLine));
+  const tableRepo = app.get(getRepositoryToken(DiningTable));
+  if ((await stationRepo.count()) > 0) {
+    return;
+  }
+
+  const kitchen = await stationRepo.save(stationRepo.create({ propertyId, code: 'KITCHEN', name: 'Hot kitchen' }));
+  const bar = await stationRepo.save(stationRepo.create({ propertyId, code: 'BAR', name: 'Bar' }));
+  const tea = await inventoryRepo.save(inventoryRepo.create({ propertyId, name: 'Tea leaves', unit: 'g', quantityOnHand: 2000 }));
+  const rice = await inventoryRepo.save(inventoryRepo.create({ propertyId, name: 'Rice', unit: 'g', quantityOnHand: 8000 }));
+  const coffee = await inventoryRepo.save(inventoryRepo.create({ propertyId, name: 'Coffee', unit: 'g', quantityOnHand: 1500 }));
+
+  const dishes = [
+    { name: 'Estate tea', category: 'Drinks', pricePaise: 12000, stationId: bar.id, ingredient: tea.id, quantity: 8 },
+    { name: 'Filter coffee', category: 'Drinks', pricePaise: 14000, stationId: bar.id, ingredient: coffee.id, quantity: 12 },
+    { name: 'Lemon rice', category: 'Mains', pricePaise: 28000, stationId: kitchen.id, ingredient: rice.id, quantity: 180 },
+  ];
+  for (const dish of dishes) {
+    const item = await menuRepo.save(menuRepo.create({
+      propertyId,
+      stationId: dish.stationId,
+      name: dish.name,
+      category: dish.category,
+      pricePaise: dish.pricePaise,
+      isAvailable: true,
+    }));
+    await recipeRepo.save(recipeRepo.create({
+      propertyId,
+      menuItemId: item.id,
+      inventoryItemId: dish.ingredient,
+      quantity: dish.quantity,
+    }));
+  }
+  for (const label of ['T1', 'T2', 'T3', 'T4']) {
+    await tableRepo.save(tableRepo.create({ propertyId, label, seats: 4 }));
+  }
+  console.log('Restaurant menu and tables created');
 }
 
 seed().catch((error) => {

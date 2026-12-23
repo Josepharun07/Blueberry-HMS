@@ -18,8 +18,10 @@ describe('capability deny-by-default', () => {
     expect(hasCapability(undefined, 'folio.read')).toBe(false);
   });
 
-  it('keeps kitchen on POS and KDS stubs only', () => {
-    expect(hasCapability(UserRole.KITCHEN, 'kds.access')).toBe(true);
+  it('lets kitchen bump tickets and refuses reservation changes', () => {
+    expect(hasCapability(UserRole.KITCHEN, 'kds.bump')).toBe(true);
+    expect(hasCapability(UserRole.KITCHEN, 'pos.order')).toBe(false);
+    expect(hasCapability(UserRole.MANAGER, 'pos.room_charge')).toBe(true);
     expect(hasCapability(UserRole.KITCHEN, 'reservation.create')).toBe(false);
   });
 });

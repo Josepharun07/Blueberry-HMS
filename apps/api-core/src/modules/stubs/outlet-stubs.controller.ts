@@ -9,7 +9,7 @@ export class OutletStubsController {
     return {
       surface: 'pos',
       status: 'stub',
-      message: 'Restaurant POS is reserved for a later phase. This route checks the staff auth boundary.',
+      message: 'Restaurant POS is available at /fnb. This route checks the staff auth boundary.',
     };
   }
 
@@ -19,7 +19,7 @@ export class OutletStubsController {
     return {
       surface: 'kds',
       status: 'stub',
-      message: 'Kitchen display is reserved for a later phase. This route checks the staff auth boundary.',
+      message: 'Kitchen display is available at /fnb/kds/tickets. This route checks the staff auth boundary.',
     };
   }
 }

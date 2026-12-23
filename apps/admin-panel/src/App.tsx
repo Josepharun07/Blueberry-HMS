@@ -17,6 +17,8 @@ import { CheckInOut } from './pages/CheckInOut';
 import { PaymentsPage } from './pages/PaymentsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { PosPage } from './pages/PosPage';
+import { KdsPage } from './pages/KdsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,6 +85,8 @@ export default function App() {
               <Route path="/payments" element={<PaymentsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/pos" element={<PosPage />} />
+              <Route path="/kds" element={<KdsPage />} />
             </Route>
           </Routes>
         </BrowserRouter>
