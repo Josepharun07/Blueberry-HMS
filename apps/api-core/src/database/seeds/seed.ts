@@ -1,3 +1,5 @@
+import * as path from 'path';
+import * as dotenv from 'dotenv';
 import { NestFactory } from '@nestjs/core';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -14,6 +16,9 @@ import { DataSource } from 'typeorm';
 import { FolioService } from '../../modules/folio/folio.service';
 import { Folio } from '../../modules/folio/entities/folio.entity';
 import { decimalToPaise } from '../../common/money/money';
+
+dotenv.config({ path: path.resolve(__dirname, '../../../../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 function required(name: string): string {
   const value = process.env[name];
@@ -38,6 +43,18 @@ async function seed() {
   const lastName = required('SEED_ADMIN_LAST_NAME');
   if (password.length < 12) {
     throw new Error('SEED_ADMIN_PASSWORD must be at least 12 characters');
+  }
+  const deskPassword = required('SEED_DESK_PASSWORD');
+  const housekeepingPassword = required('SEED_HOUSEKEEPING_PASSWORD');
+  const managerPassword = required('SEED_MANAGER_PASSWORD');
+  for (const [name, value] of [
+    ['SEED_DESK_PASSWORD', deskPassword],
+    ['SEED_HOUSEKEEPING_PASSWORD', housekeepingPassword],
+    ['SEED_MANAGER_PASSWORD', managerPassword],
+  ] as const) {
+    if (value.length < 12) {
+      throw new Error(`${name} must be at least 12 characters`);
+    }
   }
 
   const app = await NestFactory.createApplicationContext(AppModule);
@@ -75,21 +92,21 @@ async function seed() {
     { email, password, firstName, lastName, role: UserRole.SUPER_ADMIN },
     {
       email: 'desk@blueberryhills.example',
-      password: 'BlueberryDesk!2026',
+      password: deskPassword,
       firstName: 'Meera',
       lastName: 'Nair',
       role: UserRole.FRONT_DESK,
     },
     {
       email: 'hk@blueberryhills.example',
-      password: 'BlueberryHouse!2026',
+      password: housekeepingPassword,
       firstName: 'Anil',
       lastName: 'Kumar',
       role: UserRole.HOUSEKEEPING,
     },
     {
       email: 'manager@blueberryhills.example',
-      password: 'BlueberryManage!2026',
+      password: managerPassword,
       firstName: 'Sara',
       lastName: 'Thomas',
       role: UserRole.MANAGER,
@@ -111,8 +128,11 @@ async function seed() {
         }),
       );
       console.log(`Staff account created for ${person.role}`);
-    } else if (!existing.propertyId) {
+    } else {
       existing.propertyId = property.id;
+      existing.password = await bcrypt.hash(person.password, 12);
+      existing.role = person.role;
+      existing.status = UserStatus.ACTIVE;
       await userRepo.save(existing);
     }
   }

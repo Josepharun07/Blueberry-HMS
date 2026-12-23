@@ -79,4 +79,8 @@ async function bootstrap() {
   logger.log(`API listening on port ${port}`, 'Bootstrap');
 }
 
-bootstrap();
+void bootstrap().catch((error: unknown) => {
+  console.error('API failed to start');
+  console.error(error instanceof Error ? error.message : 'Unknown startup error');
+  process.exit(1);
+});

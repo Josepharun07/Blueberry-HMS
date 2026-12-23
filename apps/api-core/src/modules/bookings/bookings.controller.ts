@@ -18,11 +18,10 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BookingsService, DeskActor } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
-import { createBookingSchema } from '../../common/validation/schemas';
+import { createBookingSchema, paymentSchema } from '../../common/validation/schemas';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReversePaymentDto } from './dto/reverse-payment.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
-import { paymentSchema } from '../../common/validation/schemas';
 
 interface AuthenticatedRequest {
   user?: { id?: string; role?: UserRole; propertyId?: string };

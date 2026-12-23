@@ -27,8 +27,8 @@ function tokenFromRequest(req: Request): string | null {
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     configService: ConfigService,
-    private userService: UserService,
-    private sessions: SessionService,
+    private readonly userService: UserService,
+    private readonly sessions: SessionService,
   ) {
     const secret = configService.getOrThrow<string>('JWT_SECRET');
     super({

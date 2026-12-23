@@ -130,13 +130,16 @@ export default function App() {
         <div className="mx-auto max-w-6xl px-6 py-16 grid gap-10 md:grid-cols-2">
           <form onSubmit={(event) => void search(event)} className="space-y-4">
             <h2 className="display text-4xl">Find a room</h2>
-            <label className="block text-sm">Check-in
+            <label className="block text-sm">
+              Check-in
               <input className="mt-1 w-full border rounded-xl px-3 py-2" type="date" value={checkInDate} onChange={(event) => setCheckInDate(event.target.value)} />
             </label>
-            <label className="block text-sm">Check-out
+            <label className="block text-sm">
+              Check-out
               <input className="mt-1 w-full border rounded-xl px-3 py-2" type="date" value={checkOutDate} onChange={(event) => setCheckOutDate(event.target.value)} />
             </label>
-            <label className="block text-sm">Guests
+            <label className="block text-sm">
+              Guests
               <input className="mt-1 w-full border rounded-xl px-3 py-2" type="number" min={1} max={10} value={guests} onChange={(event) => setGuests(Number(event.target.value))} />
             </label>
             <button className="bg-[#1b2430] text-white px-5 py-2 rounded-full" type="submit">Search availability</button>
