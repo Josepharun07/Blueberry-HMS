@@ -23,6 +23,7 @@ import { PropertyModule } from './modules/property/property.module';
 import { PublicModule } from './modules/public/public.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
+import { FnbModule } from './modules/fnb/fnb.module';
 import { OutletStubsModule } from './modules/stubs/outlet-stubs.module';
 
 @Module({
@@ -53,6 +54,7 @@ import { OutletStubsModule } from './modules/stubs/outlet-stubs.module';
     NotificationsModule,
     PaymentsModule,
     PublicModule,
+    FnbModule,
     OutletStubsModule,
   ],
   controllers: [AppController],

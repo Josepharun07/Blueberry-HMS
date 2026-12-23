@@ -15,7 +15,10 @@ export const CAPABILITIES = [
   'property.manage',
   'notification.read',
   'pos.access',
+  'pos.order',
+  'pos.room_charge',
   'kds.access',
+  'kds.bump',
   'report.read',
 ] as const;
 
@@ -39,7 +42,10 @@ const ROLE_CAPABILITIES: Record<UserRole, readonly Capability[]> = {
     'room.write',
     'notification.read',
     'pos.access',
+    'pos.order',
+    'pos.room_charge',
     'kds.access',
+    'kds.bump',
     'report.read',
   ],
   [UserRole.FRONT_DESK]: [
@@ -56,7 +62,7 @@ const ROLE_CAPABILITIES: Record<UserRole, readonly Capability[]> = {
     'report.read',
   ],
   [UserRole.HOUSEKEEPING]: ['room.read', 'room.write', 'notification.read'],
-  [UserRole.KITCHEN]: ['pos.access', 'kds.access', 'notification.read'],
+  [UserRole.KITCHEN]: ['pos.access', 'kds.access', 'kds.bump', 'notification.read'],
   [UserRole.MAINTENANCE]: ['room.read', 'room.write'],
   [UserRole.GUEST]: [],
 };

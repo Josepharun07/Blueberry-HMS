@@ -1,6 +1,6 @@
 # Blueberry HMS
 
-Stay-desk slice for **Blueberry Hills**, Munnar. This repository is a runnable Phase 0 + Phase 1 foundation: a NestJS modular monolith, a staff admin web app, and a guest booking site.
+Stay desk and restaurant slice for **Blueberry Hills**, Munnar. This repository is a runnable Phase 0 through Phase 2 foundation: a NestJS modular monolith, a staff admin web app, and a guest booking site.
 
 It is a trial / coursework system. It is **not** PCI certified and it does not send money to a bank or card processor.
 
@@ -8,11 +8,11 @@ It is a trial / coursework system. It is **not** PCI certified and it does not s
 
 | Surface | What runs |
 | --- | --- |
-| API (`apps/api-core`) | Staff sessions, capabilities, rooms, guests, reservations, folio lines, desk payments, public availability and booking, outbox notifications |
-| Staff admin (`apps/admin-panel`) | Sign-in, dashboard, reservations, reservation detail, calendar, rooms, check-in/out, guest directory, payments, notifications, settings/roles, housekeeping |
+| API (`apps/api-core`) | Staff sessions, capabilities, rooms, guests, reservations, folio lines, desk payments, public availability and booking, restaurant checks, kitchen tickets, outbox notifications |
+| Staff admin (`apps/admin-panel`) | Sign-in, dashboard, reservations, reservation detail, calendar, rooms, check-in/out, guest directory, payments, notifications, settings/roles, housekeeping, POS floor, kitchen display |
 | Guest web (`apps/guest-web`) | Editorial landing, availability search, booking request that creates a reservation |
 
-Kitchen / POS / KDS are auth-bound stubs (`GET /api/v1/pos/status`, `GET /api/v1/kds/status`). Spa, night audit depth, channel manager, and warehouse analytics are later phases.
+Restaurant flow: open a table, add menu items, fire the check, bump kitchen tickets, then settle cash or charge an in-house room. Firing writes a station print job and decrements recipe stock. Spa, night audit depth, channel manager, and warehouse analytics are later phases.
 
 ## Reused from the earlier trial
 
@@ -121,7 +121,6 @@ That test signs in a front-desk user and creates a reservation, then reads the f
 
 ## Later phases
 
-- F&B: menus, POS fire, KDS bump, printers
 - Spa and activities
 - Night audit close of the business date
 - Insights warehouse separate from OLTP
