@@ -38,12 +38,13 @@ export class GuestsService {
     const guests = await this.guestRepository.find({
       where: { propertyId },
       order: { createdAt: 'DESC' },
+      take: 200,
     });
     return guests.map((guest) => this.withoutDocumentNumber(guest));
   }
 
   async search(query: string, userId: string, propertyId?: string): Promise<Guest[]> {
-    const term = typeof query === 'string' ? query.trim() : '';
+    const term = typeof query === 'string' ? query.replace(/[\u0000-\u001F\u007F]/g, '').trim() : '';
     if (term.length < 2 || term.length > 80) {
       throw new BadRequestException(
         'Search query must be between 2 and 80 characters',

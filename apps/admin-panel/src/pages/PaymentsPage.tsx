@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface PaymentRow {
   id: string;
@@ -15,14 +16,18 @@ interface PaymentRow {
 
 export function PaymentsPage() {
   const [rows, setRows] = useState<PaymentRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     apiFetch('/api/v1/payments')
       .then(async (response) => {
         if (response.ok) setRows(await response.json());
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
   }, []);
+
+  if (loading) return <PageSkeleton variant="table" label="Loading payments" />;
 
   return (
     <div className="p-8">

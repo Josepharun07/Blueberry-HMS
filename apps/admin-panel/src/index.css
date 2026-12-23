@@ -31,4 +31,30 @@
   .page-kicker {
     @apply text-xs uppercase tracking-[0.2em] text-[#6b7280];
   }
+  .skeleton {
+    @apply rounded bg-[#e7e1d6];
+    animation: skeleton-pulse 1.2s ease-in-out infinite;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }

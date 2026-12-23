@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api/http';
 import { RoomStatusModal } from '../components/rooms/RoomStatusModal';
 import { RoomDetailsModal } from '../components/rooms/RoomDetailsModal';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Room {
   id: string;
@@ -82,18 +83,7 @@ export function Rooms() {
   };
 
   if (isLoading) {
-    return (
-      <div className="p-8">
-        <div className="animate-pulse">
-          <div className="h-8 bg-gray-200 rounded w-1/4 mb-6"></div>
-          <div className="grid grid-cols-4 gap-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="h-32 bg-gray-200 rounded"></div>
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <PageSkeleton variant="cards" label="Loading rooms" />;
   }
 
   return (

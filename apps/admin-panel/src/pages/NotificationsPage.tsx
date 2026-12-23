@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Notice {
   id: string;
@@ -14,15 +15,19 @@ interface Notice {
 
 export function NotificationsPage() {
   const [rows, setRows] = useState<Notice[]>([]);
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/notifications');
     if (response.ok) setRows(await response.json());
+    setLoading(false);
   };
 
   useEffect(() => {
     void load();
   }, []);
+
+  if (loading) return <PageSkeleton variant="list" label="Loading notifications" />;
 
   return (
     <div className="p-8">

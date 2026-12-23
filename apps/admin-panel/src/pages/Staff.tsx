@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api/http';
 import { useAuthStore } from '../lib/store/authStore';
 import { roleAtLeast } from '../lib/roles';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface StaffUser {
   id: string;
@@ -19,6 +20,7 @@ export function Staff() {
   const canCreate = roleAtLeast(role, 'OWNER');
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
@@ -31,9 +33,11 @@ export function Staff() {
     const response = await apiFetch('/api/v1/users');
     if (!response.ok) {
       setError('Staff could not be loaded');
+      setLoading(false);
       return;
     }
     setStaff((await response.json()) as StaffUser[]);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -54,6 +58,8 @@ export function Staff() {
     setForm({ firstName: '', lastName: '', email: '', password: '', role: 'FRONT_DESK' });
     await load();
   };
+
+  if (loading) return <PageSkeleton variant="table" label="Loading staff" />;
 
   return (
     <div className="p-8">

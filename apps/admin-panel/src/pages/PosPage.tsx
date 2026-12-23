@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface MenuItem {
   id: string;
@@ -48,17 +49,20 @@ export function PosPage() {
   const [guestLastName, setGuestLastName] = useState('');
   const [error, setError] = useState('');
   const [offlineNote, setOfflineNote] = useState('');
+  const [loading, setLoading] = useState(true);
   const [draftLines, setDraftLines] = useState<Array<{ menuItemId: string; quantity: number }>>([]);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/fnb/catalog');
     if (!response.ok) {
       setError('The restaurant menu could not be loaded');
+      setLoading(false);
       return;
     }
     const data = await response.json() as { tables: DiningTable[]; items: MenuItem[] };
     setTables(data.tables);
     setItems(data.items);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -182,6 +186,8 @@ export function PosPage() {
     }
     setOrder(null);
   };
+
+  if (loading) return <PageSkeleton variant="cards" label="Loading the restaurant floor" />;
 
   return (
     <div className="p-8">

@@ -36,36 +36,38 @@ export class ReportsService {
     const timeZone = this.config.getOrThrow<string>('PROPERTY_TIMEZONE');
     const date = calendarDateInTimeZone(timeZone, now);
 
-    const [counts] = await this.dataSource.query(
-      `SELECT
-         COUNT(*) FILTER (WHERE status = 'CONFIRMED' AND check_in_date = $1::date)::int AS arrivals,
-         COUNT(*) FILTER (WHERE status = 'CHECKED_IN' AND check_out_date = $1::date)::int AS departures,
-         COUNT(*) FILTER (WHERE status = 'CHECKED_IN')::int AS in_house
-       FROM bookings
-       WHERE property_id = $2`,
-      [date, propertyId],
-    );
-    const [rooms] = await this.dataSource.query(
-      `SELECT
-         COUNT(*) FILTER (WHERE is_active AND status = 'OCCUPIED')::int AS occupied,
-         COUNT(*) FILTER (WHERE is_active AND status NOT IN ('OUT_OF_ORDER', 'MAINTENANCE'))::int AS sellable,
-         COUNT(*) FILTER (WHERE is_active AND status = 'CLEANING')::int AS cleaning
-       FROM rooms
-       WHERE property_id = $1`,
-      [propertyId],
-    );
-    const [money] = await this.dataSource.query(
-      `SELECT COALESCE(SUM(
-         CASE WHEN p.entry_type = 'REVERSAL' THEN -p.amount_paise ELSE p.amount_paise END
-       ), 0)::text AS received
-       FROM payments p
-       JOIN bookings b ON b.id = p.booking_id
-       WHERE b.property_id = $3
-         AND (p.created_at AT TIME ZONE 'UTC' AT TIME ZONE $2)::date = $1::date`,
-      [date, timeZone, propertyId],
-    );
-    const arrivals = await this.movements(propertyId, date, 'CONFIRMED', 'check_in_date');
-    const departures = await this.movements(propertyId, date, 'CHECKED_IN', 'check_out_date');
+    const [[counts], [rooms], [money], arrivals, departures] = await Promise.all([
+      this.dataSource.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE status = 'CONFIRMED' AND check_in_date = $1::date)::int AS arrivals,
+           COUNT(*) FILTER (WHERE status = 'CHECKED_IN' AND check_out_date = $1::date)::int AS departures,
+           COUNT(*) FILTER (WHERE status = 'CHECKED_IN')::int AS in_house
+         FROM bookings
+         WHERE property_id = $2`,
+        [date, propertyId],
+      ),
+      this.dataSource.query(
+        `SELECT
+           COUNT(*) FILTER (WHERE is_active AND status = 'OCCUPIED')::int AS occupied,
+           COUNT(*) FILTER (WHERE is_active AND status NOT IN ('OUT_OF_ORDER', 'MAINTENANCE'))::int AS sellable,
+           COUNT(*) FILTER (WHERE is_active AND status = 'CLEANING')::int AS cleaning
+         FROM rooms
+         WHERE property_id = $1`,
+        [propertyId],
+      ),
+      this.dataSource.query(
+        `SELECT COALESCE(SUM(
+           CASE WHEN p.entry_type = 'REVERSAL' THEN -p.amount_paise ELSE p.amount_paise END
+         ), 0)::text AS received
+         FROM payments p
+         JOIN bookings b ON b.id = p.booking_id
+         WHERE b.property_id = $3
+           AND (p.created_at AT TIME ZONE 'UTC' AT TIME ZONE $2)::date = $1::date`,
+        [date, timeZone, propertyId],
+      ),
+      this.movements(propertyId, date, 'CONFIRMED', 'check_in_date'),
+      this.movements(propertyId, date, 'CHECKED_IN', 'check_out_date'),
+    ]);
 
     const occupiedRooms = Number(rooms?.occupied ?? 0);
     const sellableRooms = Number(rooms?.sellable ?? 0);

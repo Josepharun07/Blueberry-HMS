@@ -44,12 +44,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Invalid token');
     }
 
-    const session = await this.sessions.get(payload.sid);
+    const [session, user] = await Promise.all([
+      this.sessions.get(payload.sid),
+      this.userService.findAuthUser(payload.sub),
+    ]);
     if (!session || session.userId !== payload.sub || session.csrf !== payload.csrf) {
       throw new UnauthorizedException('Session expired');
     }
-
-    const user = await this.userService.findOne(payload.sub);
     if (!user || user.status !== 'ACTIVE') {
       throw new UnauthorizedException('Invalid token');
     }

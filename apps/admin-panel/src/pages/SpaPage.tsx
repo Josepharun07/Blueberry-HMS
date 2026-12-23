@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface SpaService {
   id: string;
@@ -59,6 +60,7 @@ export function SpaPage() {
   const [guestLastName, setGuestLastName] = useState('');
   const [packageId, setPackageId] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const [catalogResponse, staysResponse, appointmentsResponse] = await Promise.all([
@@ -68,6 +70,7 @@ export function SpaPage() {
     ]);
     if (!catalogResponse.ok || !staysResponse.ok || !appointmentsResponse.ok) {
       setError('The spa desk could not be loaded');
+      setLoading(false);
       return;
     }
     const catalog = await catalogResponse.json() as {
@@ -84,6 +87,7 @@ export function SpaPage() {
     setStays(await staysResponse.json() as Stay[]);
     setAppointments(await appointmentsResponse.json() as Appointment[]);
     setError('');
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -137,6 +141,8 @@ export function SpaPage() {
     }
     await load();
   };
+
+  if (loading) return <PageSkeleton variant="list" label="Loading the spa desk" />;
 
   return (
     <div className="p-8">

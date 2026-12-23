@@ -17,7 +17,10 @@ export const getTypeOrmConfig = (configService: ConfigService): DataSourceOption
     namingStrategy: new SnakeNamingStrategy(),
     ssl: configService.get('DB_SSL') === true ? { rejectUnauthorized: false } : undefined,
     extra: {
-      max: 2,
+      max: 4,
+      connectionTimeoutMillis: 5_000,
+      idleTimeoutMillis: 10_000,
+      statement_timeout: 15_000,
     },
   };
 };

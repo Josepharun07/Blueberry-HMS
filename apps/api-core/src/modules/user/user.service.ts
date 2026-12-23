@@ -63,6 +63,13 @@ export class UserService {
     });
   }
 
+  async findAuthUser(id: string): Promise<User | null> {
+    return this.userRepository.findOne({
+      where: { id },
+      select: ['id', 'email', 'firstName', 'lastName', 'role', 'status'],
+    });
+  }
+
   async findOne(id: string): Promise<User> {
     const user = await this.userRepository.findOne({ where: { id } });
     if (!user) {

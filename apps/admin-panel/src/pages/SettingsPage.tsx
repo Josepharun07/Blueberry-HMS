@@ -4,6 +4,7 @@ import { useAuthStore } from '../lib/store/authStore';
 import { roleAtLeast } from '../lib/roles';
 import { Staff } from './Staff';
 import { PropertySettings } from './PropertySettings';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface StaffUser {
   id: string;
@@ -16,14 +17,19 @@ interface StaffUser {
 export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   const [staff, setStaff] = useState<StaffUser[]>([]);
+  const [loading, setLoading] = useState(roleAtLeast(user?.role, 'MANAGER'));
 
   useEffect(() => {
-    if (!roleAtLeast(user?.role, 'MANAGER')) return;
+    if (!roleAtLeast(user?.role, 'MANAGER')) {
+      setLoading(false);
+      return;
+    }
     apiFetch('/api/v1/users')
       .then(async (response) => {
         if (response.ok) setStaff(await response.json());
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
   }, [user?.role]);
 
   return (
@@ -43,11 +49,19 @@ export function SettingsPage() {
         <p className="text-sm text-gray-600 mt-2">
           Capabilities are deny-by-default. Front desk can run the stay. Housekeeping can change room status. Kitchen can reach the POS and kitchen display.
         </p>
-        <ul className="mt-4 text-sm space-y-1">
-          {staff.map((person) => (
-            <li key={person.id}>{person.firstName} {person.lastName} · {person.role}</li>
-          ))}
-        </ul>
+        {loading ? (
+          <div className="mt-4 space-y-2" role="status" aria-label="Loading staff">
+            <div className="skeleton h-4 w-48" />
+            <div className="skeleton h-4 w-40" />
+            <div className="skeleton h-4 w-44" />
+          </div>
+        ) : (
+          <ul className="mt-4 text-sm space-y-1">
+            {staff.map((person) => (
+              <li key={person.id}>{person.firstName} {person.lastName} · {person.role}</li>
+            ))}
+          </ul>
+        )}
       </div>
       {roleAtLeast(user?.role, 'OWNER') && <Staff />}
       {roleAtLeast(user?.role, 'OWNER') && <PropertySettings />}
