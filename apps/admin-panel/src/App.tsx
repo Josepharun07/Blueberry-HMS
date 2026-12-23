@@ -19,6 +19,8 @@ import { NotificationsPage } from './pages/NotificationsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { PosPage } from './pages/PosPage';
 import { KdsPage } from './pages/KdsPage';
+import { SpaPage } from './pages/SpaPage';
+import { ActivitiesPage } from './pages/ActivitiesPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -87,6 +89,8 @@ export default function App() {
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/pos" element={<PosPage />} />
               <Route path="/kds" element={<KdsPage />} />
+              <Route path="/spa" element={<SpaPage />} />
+              <Route path="/activities" element={<ActivitiesPage />} />
             </Route>
           </Routes>
         </BrowserRouter>

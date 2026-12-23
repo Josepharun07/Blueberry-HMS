@@ -23,5 +23,7 @@ describe('capability deny-by-default', () => {
     expect(hasCapability(UserRole.KITCHEN, 'pos.order')).toBe(false);
     expect(hasCapability(UserRole.MANAGER, 'pos.room_charge')).toBe(true);
     expect(hasCapability(UserRole.KITCHEN, 'reservation.create')).toBe(false);
+    expect(hasCapability(UserRole.FRONT_DESK, 'spa.book')).toBe(true);
+    expect(hasCapability(UserRole.HOUSEKEEPING, 'spa.access')).toBe(false);
   });
 });
