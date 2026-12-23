@@ -1,12 +1,16 @@
-import { Body, Controller, Get, Post, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { Public } from '../../common/decorators/public.decorator';
+import { Authenticated } from '../../common/decorators/authenticated.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
+import { loginSchema, switchPropertySchema } from '../../common/validation/schemas';
 
 interface SessionResponse {
   cookie: (name: string, value: string, options: Record<string, unknown>) => void;
@@ -21,6 +25,8 @@ interface SessionUser {
   role: string;
   status: string;
   csrf: string;
+  sid: string;
+  propertyId: string;
 }
 
 @ApiTags('Authentication')
@@ -39,31 +45,60 @@ export class AuthController {
   @Public()
   @Throttle({ default: { limit: 5, ttl: 60000 } })
   @Post('login')
-  @ApiOperation({ summary: 'Login. Sets an httpOnly session cookie.' })
-  login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) res: SessionResponse) {
+  @ApiOperation({ summary: 'Login. Sets httpOnly session cookies.' })
+  login(
+    @Body(new ZodValidationPipe(loginSchema)) loginDto: LoginDto,
+    @Res({ passthrough: true }) res: SessionResponse,
+  ) {
     return this.authService.login(loginDto, res);
   }
 
   @Public()
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @Post('refresh')
+  refresh(@Req() req: Request, @Res({ passthrough: true }) res: SessionResponse) {
+    const token = typeof req.cookies?.bh_refresh === 'string' ? req.cookies.bh_refresh : undefined;
+    return this.authService.refresh(token, res);
+  }
+
+  @Public()
   @Post('logout')
-  logout(@Res({ passthrough: true }) res: SessionResponse) {
-    return this.authService.logout(res);
+  logout(@Req() req: Request, @Res({ passthrough: true }) res: SessionResponse) {
+    const accessToken = typeof req.cookies?.bh_access === 'string' ? req.cookies.bh_access : undefined;
+    const refreshToken = typeof req.cookies?.bh_refresh === 'string' ? req.cookies.bh_refresh : undefined;
+    return this.authService.logout(res, { accessToken, refreshToken });
   }
 
   @Get('me')
+  @Authenticated()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  me(@CurrentUser() user: SessionUser) {
+  async me(@CurrentUser() user: SessionUser) {
     return {
-      user: {
-        id: user.id,
-        email: user.email,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        role: user.role,
-        status: user.status,
-      },
+      user: await this.authService.sessionProfile(user),
       csrfToken: user.csrf,
     };
+  }
+
+  @Get('properties')
+  @Authenticated()
+  @UseGuards(JwtAuthGuard)
+  properties(@CurrentUser() user: SessionUser) {
+    return this.authService.listSwitchableProperties(user.role, user.propertyId);
+  }
+
+  @Post('property')
+  @Authenticated()
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  switchProperty(
+    @CurrentUser() user: SessionUser,
+    @Body(new ZodValidationPipe(switchPropertySchema)) body: { propertyId: string },
+  ) {
+    return this.authService.switchProperty({
+      sid: user.sid,
+      role: user.role,
+      propertyId: body.propertyId,
+    });
   }
 }

@@ -1,0 +1,67 @@
+import { z } from 'zod';
+
+const calendarDate = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be YYYY-MM-DD');
+
+const uuid = z.string().uuid();
+
+export const loginSchema = z
+  .object({
+    email: z.string().email().max(100),
+    password: z.string().min(6).max(200),
+  })
+  .strict();
+
+export const createBookingSchema = z
+  .object({
+    guestId: uuid,
+    roomId: uuid,
+    checkInDate: calendarDate,
+    checkOutDate: calendarDate,
+    numberOfGuests: z.number().int().min(1).max(10),
+    discountBasisPoints: z.number().int().min(0).max(10_000).optional(),
+    discountReason: z.string().max(200).optional(),
+    specialRequests: z.string().max(1000).optional(),
+    internalNotes: z.string().max(1000).optional(),
+    bookingSource: z.string().max(40).optional(),
+  })
+  .strict();
+
+export const publicAvailabilitySchema = z
+  .object({
+    checkInDate: calendarDate,
+    checkOutDate: calendarDate,
+    guests: z.number().int().min(1).max(10),
+    roomType: z.enum(['STANDARD', 'DELUXE', 'SUITE', 'FAMILY', 'PRESIDENTIAL']).optional(),
+  })
+  .strict();
+
+export const publicBookingSchema = z
+  .object({
+    roomId: uuid,
+    checkInDate: calendarDate,
+    checkOutDate: calendarDate,
+    numberOfGuests: z.number().int().min(1).max(10),
+    firstName: z.string().trim().min(1).max(80),
+    lastName: z.string().trim().min(1).max(80),
+    email: z.string().email().max(120),
+    phone: z.string().trim().min(6).max(30),
+    specialRequests: z.string().max(1000).optional(),
+  })
+  .strict();
+
+export const switchPropertySchema = z
+  .object({
+    propertyId: uuid,
+  })
+  .strict();
+
+export const paymentSchema = z
+  .object({
+    amount: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Amount must be a decimal string'),
+    paymentMethod: z.enum(['CASH', 'CARD', 'UPI', 'BANK_TRANSFER', 'CHEQUE']),
+    reference: z.string().max(64).optional(),
+    notes: z.string().max(500).optional(),
+  })
+  .strict();

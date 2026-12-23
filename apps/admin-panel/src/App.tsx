@@ -7,12 +7,24 @@ import { Bookings } from './pages/Bookings';
 import { Rooms } from './pages/Rooms';
 import { Guests } from './pages/Guests';
 import { Housekeeping } from './pages/Housekeeping';
-import { Staff } from './pages/Staff';
-import { PropertySettings } from './pages/PropertySettings';
 import { Layout } from './components/layout/Layout';
 import { useAuthStore } from './lib/store/authStore';
 import { apiFetch } from './lib/api/http';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { ReservationDetail } from './pages/ReservationDetail';
+import { CalendarPage } from './pages/CalendarPage';
+import { CheckInOut } from './pages/CheckInOut';
+import { PaymentsPage } from './pages/PaymentsPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { PosPage } from './pages/PosPage';
+import { KdsPage } from './pages/KdsPage';
+import { SpaPage } from './pages/SpaPage';
+import { ActivitiesPage } from './pages/ActivitiesPage';
+import { NightAuditPage } from './pages/NightAuditPage';
+import { PurchasingPage } from './pages/PurchasingPage';
+import { SearchPage } from './pages/SearchPage';
+import { InsightsPage } from './pages/InsightsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,12 +80,25 @@ export default function App() {
               }
             >
               <Route path="/" element={<Dashboard />} />
-              <Route path="/bookings" element={<Bookings />} />
+              <Route path="/reservations" element={<Bookings />} />
+              <Route path="/reservations/:id" element={<ReservationDetail />} />
+              <Route path="/bookings" element={<Navigate to="/reservations" replace />} />
               <Route path="/rooms" element={<Rooms />} />
               <Route path="/guests" element={<Guests />} />
               <Route path="/housekeeping" element={<Housekeeping />} />
-              <Route path="/staff" element={<Staff />} />
-              <Route path="/property" element={<PropertySettings />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/check-in" element={<CheckInOut />} />
+              <Route path="/payments" element={<PaymentsPage />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/pos" element={<PosPage />} />
+              <Route path="/kds" element={<KdsPage />} />
+              <Route path="/spa" element={<SpaPage />} />
+              <Route path="/activities" element={<ActivitiesPage />} />
+              <Route path="/night-audit" element={<NightAuditPage />} />
+              <Route path="/purchasing" element={<PurchasingPage />} />
+              <Route path="/search" element={<SearchPage />} />
+              <Route path="/insights" element={<InsightsPage />} />
             </Route>
           </Routes>
         </BrowserRouter>

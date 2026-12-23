@@ -9,9 +9,10 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { CustomLoggerService } from './common/logging/logger.service';
 
-async function bootstrap() {
+export async function createApplication() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    rawBody: true,
   });
 
   const logger = app.get(CustomLoggerService);
@@ -20,12 +21,31 @@ async function bootstrap() {
 
   logger.log('Starting API', 'Bootstrap');
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"],
+          imgSrc: ["'self'", 'data:'],
+          connectSrc: ["'self'"],
+        },
+      },
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    }),
+  );
   app.use(cookieParser());
 
   const origins = config.getOrThrow<string[]>('CORS_ORIGINS');
   app.enableCors({
-    origin: origins,
+    origin: (origin, callback) => {
+      if (!origin || origins.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+      callback(null, false);
+    },
     credentials: true,
   });
 
@@ -41,7 +61,7 @@ async function bootstrap() {
       forbidNonWhitelisted: true,
       transform: true,
       transformOptions: {
-        enableImplicitConversion: true,
+        enableImplicitConversion: false,
       },
     }),
   );
@@ -60,10 +80,24 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document);
   }
 
+  await app.init();
+  return app;
+}
+
+async function bootstrap() {
+  const app = await createApplication();
+  const config = app.get(ConfigService);
+  const logger = app.get(CustomLoggerService);
   const port = config.get<string>('API_PORT') ?? '4000';
   await app.listen(port);
 
   logger.log(`API listening on port ${port}`, 'Bootstrap');
 }
 
-bootstrap();
+if (require.main === module) {
+  void bootstrap().catch((error: unknown) => {
+    console.error('API failed to start');
+    console.error(error instanceof Error ? error.message : 'Unknown startup error');
+    process.exit(1);
+  });
+}

@@ -7,15 +7,19 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserRole } from '../../common/enums/user-role.enum';
 import { UserStatus } from '../../common/enums/user-status.enum';
+import { RedisService } from '../../common/redis/redis.service';
+import { CustomLoggerService } from '../../common/logging/logger.service';
 
 @Injectable()
 export class UserService {
   constructor(
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    private readonly redis: RedisService,
+    private readonly logger: CustomLoggerService,
   ) {}
 
-  async create(createUserDto: CreateUserDto, actor?: { role: UserRole }): Promise<User> {
+  async create(createUserDto: CreateUserDto, actor?: { id?: string; role: UserRole }): Promise<User> {
     this.assertRoleGrant(createUserDto.role, actor);
 
     const existingUser = await this.userRepository.findOne({
@@ -29,7 +33,12 @@ export class UserService {
 
     const password = await bcrypt.hash(createUserDto.password, 12);
     const user = this.userRepository.create({ ...createUserDto, password });
-    return await this.userRepository.save(user);
+    const saved = await this.userRepository.save(user);
+    this.logger.audit('STAFF_ACCOUNT_CREATED', actor?.id ?? 'system', {
+      userId: saved.id,
+      role: saved.role,
+    });
+    return saved;
   }
 
   async findAll(): Promise<User[]> {
@@ -77,8 +86,9 @@ export class UserService {
     });
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto, actor?: { role: UserRole }): Promise<User> {
+  async update(id: string, updateUserDto: UpdateUserDto, actor?: { id?: string; role: UserRole }): Promise<User> {
     const user = await this.findOne(id);
+    const previousRole = user.role;
 
     if (updateUserDto.role) {
       this.assertRoleGrant(updateUserDto.role, actor);
@@ -97,12 +107,40 @@ export class UserService {
     }
 
     Object.assign(user, next);
-    return await this.userRepository.save(user);
+    const saved = await this.userRepository.save(user);
+    if (updateUserDto.role || updateUserDto.password || updateUserDto.status) {
+      await this.revokeSessions(saved.id);
+    }
+    if (updateUserDto.role && updateUserDto.role !== previousRole) {
+      this.logger.audit('STAFF_ROLE_CHANGED', actor?.id ?? 'system', {
+        userId: saved.id,
+        fromRole: previousRole,
+        toRole: saved.role,
+      });
+    }
+    return saved;
   }
 
-  async remove(id: string): Promise<void> {
+  async remove(id: string, actorId?: string): Promise<void> {
     const user = await this.findOne(id);
     await this.userRepository.softRemove(user);
+    await this.revokeSessions(id);
+    this.logger.audit('STAFF_ACCOUNT_REMOVED', actorId ?? 'system', { userId: id });
+  }
+
+  private async revokeSessions(userId: string): Promise<void> {
+    const sids = await this.redis.client.smembers(`staff:user:${userId}`);
+    for (const sid of sids) {
+      const raw = await this.redis.client.get(`staff:sid:${sid}`);
+      await this.redis.client.del(`staff:sid:${sid}`);
+      if (raw) {
+        const session = JSON.parse(raw) as { refreshHash?: string };
+        if (session.refreshHash) {
+          await this.redis.client.del(`staff:refresh:${session.refreshHash}`);
+        }
+      }
+    }
+    await this.redis.client.del(`staff:user:${userId}`);
   }
 
   async updateLastLogin(userId: string, ipAddress: string | null): Promise<void> {

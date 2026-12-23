@@ -36,6 +36,12 @@ export class Booking {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ name: 'property_id', type: 'uuid', nullable: true })
+  propertyId: string | null;
+
+  @Column({ name: 'public_idempotency_key', type: 'varchar', length: 64, nullable: true, unique: true })
+  publicIdempotencyKey: string | null;
+
   @ManyToOne(() => Guest, { eager: true })
   @JoinColumn({ name: 'guest_id' })
   guest: Guest;
@@ -109,7 +115,7 @@ export class Booking {
   @Column({ type: 'text', nullable: true })
   internalNotes: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', length: 40, nullable: true })
   bookingSource: string | null;
 
   @Column({ nullable: true, unique: true })

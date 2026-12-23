@@ -26,6 +26,12 @@ export interface AppEnv {
   PROPERTY_LEGAL_NAME: string | null;
   PROPERTY_GSTIN: string | null;
   JWT_EXPIRES_MS: number;
+  REDIS_URL: string;
+  REFRESH_EXPIRES_IN: string;
+  REFRESH_EXPIRES_MS: number;
+  DB_SSL: boolean;
+  SESSION_STORE: 'redis' | 'postgres';
+  CHANNEL_WEBHOOK_SECRET: string | null;
 }
 
 function required(config: Record<string, unknown>, key: string): string {
@@ -93,8 +99,37 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
 
   const jwtExpiresIn = required(config, 'JWT_EXPIRES_IN');
   const jwtExpiresMs = parseDurationMs(jwtExpiresIn);
-  if (nodeEnv === 'production' && jwtExpiresMs > 16 * 60 * 60 * 1000) {
-    throw new Error('JWT_EXPIRES_IN cannot exceed 16h in production');
+  if (jwtExpiresMs > 60 * 60 * 1000) {
+    throw new Error('JWT_EXPIRES_IN cannot exceed 1h');
+  }
+
+  const refreshExpiresIn = required(config, 'REFRESH_EXPIRES_IN');
+  const refreshExpiresMs = parseDurationMs(refreshExpiresIn);
+  if (refreshExpiresMs < jwtExpiresMs) {
+    throw new Error('REFRESH_EXPIRES_IN must be longer than JWT_EXPIRES_IN');
+  }
+
+  const sessionStoreRaw = typeof config.SESSION_STORE === 'string' && config.SESSION_STORE.trim() !== ''
+    ? config.SESSION_STORE.trim()
+    : 'redis';
+  if (sessionStoreRaw !== 'redis' && sessionStoreRaw !== 'postgres') {
+    throw new Error('SESSION_STORE must be redis or postgres');
+  }
+  const sessionStore = sessionStoreRaw;
+
+  let redisUrl = '';
+  if (sessionStore === 'redis') {
+    redisUrl = required(config, 'REDIS_URL');
+    if (!/^redis:\/\//.test(redisUrl) && !/^rediss:\/\//.test(redisUrl)) {
+      throw new Error('REDIS_URL must be a redis:// or rediss:// URL');
+    }
+  }
+
+  const dbSslRaw = typeof config.DB_SSL === 'string' && config.DB_SSL.trim() !== ''
+    ? config.DB_SSL.trim()
+    : 'false';
+  if (!['true', 'false'].includes(dbSslRaw)) {
+    throw new Error('DB_SSL must be true or false');
   }
 
   const timeZone = required(config, 'PROPERTY_TIMEZONE');
@@ -106,6 +141,10 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
 
   const legalName = optionalText(config, 'PROPERTY_LEGAL_NAME', 200);
   const gstin = optionalGstin(config);
+  const channelSecret = optionalText(config, 'CHANNEL_WEBHOOK_SECRET', 200);
+  if (channelSecret && channelSecret.length < 32) {
+    throw new Error('CHANNEL_WEBHOOK_SECRET must be at least 32 characters');
+  }
 
   return {
     NODE_ENV: nodeEnv,
@@ -126,6 +165,12 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     PROPERTY_LEGAL_NAME: legalName,
     PROPERTY_GSTIN: gstin,
     JWT_EXPIRES_MS: jwtExpiresMs,
+    REDIS_URL: redisUrl,
+    REFRESH_EXPIRES_IN: refreshExpiresIn,
+    REFRESH_EXPIRES_MS: refreshExpiresMs,
+    DB_SSL: dbSslRaw === 'true',
+    SESSION_STORE: sessionStore,
+    CHANNEL_WEBHOOK_SECRET: channelSecret,
   };
 }
 

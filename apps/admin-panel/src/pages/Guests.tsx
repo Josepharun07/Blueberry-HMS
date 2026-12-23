@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api/http';
 
 interface Guest {
@@ -22,8 +22,27 @@ export function Guests() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '' });
   const [selected, setSelected] = useState<Guest | null>(null);
 
+  const loadDirectory = async () => {
+    setError('');
+    const response = await apiFetch('/api/v1/guests');
+    if (!response.ok) {
+      setError('Guest directory could not be loaded');
+      setGuests([]);
+      return;
+    }
+    setGuests((await response.json()) as Guest[]);
+  };
+
+  useEffect(() => {
+    void loadDirectory();
+  }, []);
+
   const search = async () => {
     setError('');
+    if (query.trim().length < 2) {
+      await loadDirectory();
+      return;
+    }
     const response = await apiFetch('/api/v1/guests/search', {
       method: 'POST',
       body: JSON.stringify({ query: query.trim() }),
@@ -48,7 +67,7 @@ export function Guests() {
       return;
     }
     setForm({ firstName: '', lastName: '', email: '', phone: '' });
-    setQuery(form.phone);
+    await loadDirectory();
   };
 
   const openGuest = async (guest: Guest) => {

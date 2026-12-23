@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
-import { randomBytes } from 'crypto';
+import { randomBytes } from 'node:crypto';
 import { DataSource, EntityManager, Repository } from 'typeorm';
 import { UserRole, RoleHierarchy } from '../../common/enums/user-role.enum';
 import { CustomLoggerService } from '../../common/logging/logger.service';
@@ -31,10 +31,18 @@ import { UpdateBookingDto } from './dto/update-booking.dto';
 import { Booking, BookingStatus, PaymentStatus } from './entities/booking.entity';
 import { Payment } from './entities/payment.entity';
 import { LedgerResult, LedgerService } from './ledger.service';
+import { FolioService } from '../folio/folio.service';
+import { OutboxService } from '../outbox/outbox.service';
+import { LocksService } from '../locks/locks.service';
+import { LockAction } from '../locks/entities/lock-job.entity';
+import { Property } from '../property/entities/property.entity';
+import { assertPropertyScope } from '../../common/authz/property-scope';
+import { assertTransition } from './reservation-state';
 
 export interface DeskActor {
   id: string;
   role: UserRole;
+  propertyId?: string;
 }
 
 export interface BookingQuote extends StayQuote {
@@ -61,6 +69,11 @@ export class BookingsService {
     private readonly config: ConfigService,
     private readonly logger: CustomLoggerService,
     private readonly ledger: LedgerService,
+    private readonly folios: FolioService,
+    private readonly outbox: OutboxService,
+    private readonly locks: LocksService,
+    @InjectRepository(Property)
+    private readonly propertyRepository: Repository<Property>,
   ) {}
 
   async quote(dto: CreateBookingDto, actor: DeskActor): Promise<BookingQuote> {
@@ -68,6 +81,7 @@ export class BookingsService {
     if (!room || !room.isActive) {
       throw new NotFoundException('Room not found');
     }
+    assertPropertyScope(room.propertyId, actor.propertyId);
     return this.priceStay(dto, actor, {
       nightlyRatePaise: decimalToPaise(room.basePrice),
       maxOccupancy: room.maxOccupancy,
@@ -75,12 +89,17 @@ export class BookingsService {
     }).quote;
   }
 
-  async create(dto: CreateBookingDto, actor: DeskActor): Promise<Booking> {
+  async create(
+    dto: CreateBookingDto,
+    actor: DeskActor,
+    options?: { publicIdempotencyKey?: string },
+  ): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
       const guest = await manager.findOne(Guest, { where: { id: dto.guestId } });
       if (!guest) {
         throw new NotFoundException('Guest not found');
       }
+      assertPropertyScope(guest.propertyId, actor.propertyId);
 
       const room = await manager.findOne(Room, {
         where: { id: dto.roomId },
@@ -89,6 +108,7 @@ export class BookingsService {
       if (!room || !room.isActive) {
         throw new NotFoundException('Room not found');
       }
+      assertPropertyScope(room.propertyId, actor.propertyId);
 
       const priced = this.priceStay(dto, actor, {
         nightlyRatePaise: decimalToPaise(room.basePrice),
@@ -117,8 +137,28 @@ export class BookingsService {
         bookingSource: dto.bookingSource?.trim() || null,
         createdBy: actor.id,
         confirmationNumber: this.confirmationNumber(dto.checkInDate),
+        publicIdempotencyKey: options?.publicIdempotencyKey ?? null,
       });
+      const propertyId = await this.resolvePropertyId(actor, room.propertyId);
+      booking.propertyId = propertyId;
       const saved = await manager.save(booking);
+
+      await this.folios.openForBooking(manager, {
+        propertyId,
+        bookingId: saved.id,
+        guestId: guest.id,
+        roomPaise: priced.quote.roomPaise,
+        discountPaise: priced.quote.discountPaise,
+        taxPaise: priced.quote.taxPaise,
+      });
+      await this.outbox.enqueue(manager, {
+        propertyId,
+        eventType: 'ReservationCreated',
+        payload: {
+          bookingId: saved.id,
+          confirmationNumber: saved.confirmationNumber,
+        },
+      });
 
       this.logger.audit('BOOKING_CREATED', actor.id, {
         bookingId: saved.id,
@@ -131,14 +171,15 @@ export class BookingsService {
     });
   }
 
-  findAll(): Promise<Booking[]> {
+  findAll(propertyId: string): Promise<Booking[]> {
     return this.bookingRepository.find({
+      where: { propertyId },
       order: { createdAt: 'DESC' },
       take: 200,
     });
   }
 
-  async findOne(id: string): Promise<Booking> {
+  async findOne(id: string, propertyId?: string): Promise<Booking> {
     const booking = await this.bookingRepository.findOne({
       where: { id },
       relations: ['payments'],
@@ -146,6 +187,7 @@ export class BookingsService {
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }
+    assertPropertyScope(booking.propertyId, propertyId);
     return booking;
   }
 
@@ -158,6 +200,7 @@ export class BookingsService {
       if (!booking) {
         throw new NotFoundException('Booking not found');
       }
+      assertPropertyScope(booking.propertyId, actor.propertyId);
 
       const scheduleChange =
         dto.roomId !== undefined ||
@@ -234,8 +277,10 @@ export class BookingsService {
 
   async checkIn(id: string, actor: DeskActor): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
-      const booking = await this.lockBooking(manager, id);
-      if (booking.status !== BookingStatus.CONFIRMED) {
+      const booking = await this.lockBooking(manager, id, actor.propertyId);
+      try {
+        assertTransition(booking.status, BookingStatus.CHECKED_IN);
+      } catch {
         throw new BadRequestException('Only confirmed bookings can be checked in');
       }
 
@@ -267,6 +312,19 @@ export class BookingsService {
       room.status = RoomStatus.OCCUPIED;
       await manager.save(room);
       const saved = await manager.save(booking);
+      if (saved.propertyId) {
+        await this.outbox.enqueue(manager, {
+          propertyId: saved.propertyId,
+          eventType: 'GuestCheckedIn',
+          payload: { bookingId: saved.id, confirmationNumber: saved.confirmationNumber },
+        });
+        await this.locks.enqueue(manager, {
+          propertyId: saved.propertyId,
+          bookingId: saved.id,
+          roomId: saved.roomId,
+          action: LockAction.ENCODE,
+        });
+      }
       this.logger.audit('BOOKING_CHECKED_IN', actor.id, { bookingId: id, roomId: room.id });
       return saved;
     });
@@ -274,8 +332,10 @@ export class BookingsService {
 
   async checkOut(id: string, actor: DeskActor): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
-      const booking = await this.lockBooking(manager, id);
-      if (booking.status !== BookingStatus.CHECKED_IN) {
+      const booking = await this.lockBooking(manager, id, actor.propertyId);
+      try {
+        assertTransition(booking.status, BookingStatus.CHECKED_OUT);
+      } catch {
         throw new BadRequestException('Only checked-in bookings can be checked out');
       }
       const paid = decimalToPaise(booking.paidAmount);
@@ -288,6 +348,20 @@ export class BookingsService {
       booking.actualCheckOutTime = new Date();
       await manager.update(Room, booking.roomId, { status: RoomStatus.CLEANING });
       const saved = await manager.save(booking);
+      if (saved.propertyId) {
+        await this.folios.closeForBooking(manager, saved.id);
+        await this.outbox.enqueue(manager, {
+          propertyId: saved.propertyId,
+          eventType: 'GuestCheckedOut',
+          payload: { bookingId: saved.id, confirmationNumber: saved.confirmationNumber },
+        });
+        await this.locks.enqueue(manager, {
+          propertyId: saved.propertyId,
+          bookingId: saved.id,
+          roomId: saved.roomId,
+          action: LockAction.REVOKE,
+        });
+      }
       this.logger.audit('BOOKING_CHECKED_OUT', actor.id, { bookingId: id });
       return saved;
     });
@@ -295,7 +369,7 @@ export class BookingsService {
 
   async cancel(id: string, actor: DeskActor): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
-      const booking = await this.lockBooking(manager, id);
+      const booking = await this.lockBooking(manager, id, actor.propertyId);
       if (booking.status === BookingStatus.CHECKED_OUT || booking.status === BookingStatus.CANCELLED) {
         throw new BadRequestException('This booking can no longer be cancelled');
       }
@@ -314,7 +388,7 @@ export class BookingsService {
 
   async markNoShow(id: string, actor: DeskActor): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
-      const booking = await this.lockBooking(manager, id);
+      const booking = await this.lockBooking(manager, id, actor.propertyId);
       if (booking.status !== BookingStatus.CONFIRMED) {
         throw new BadRequestException('Only a confirmed booking can be marked as a no-show');
       }
@@ -329,7 +403,7 @@ export class BookingsService {
     });
   }
 
-  async invoice(id: string) {
+  async invoice(id: string, propertyId: string) {
     const booking = await this.bookingRepository.findOne({
       where: { id },
       relations: { guest: true, room: true, payments: true },
@@ -337,6 +411,7 @@ export class BookingsService {
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }
+    assertPropertyScope(booking.propertyId, propertyId);
 
     const nights = booking.numberOfNights;
     if (!Number.isSafeInteger(nights) || nights < 1 || nights > 366) {
@@ -390,7 +465,8 @@ export class BookingsService {
     };
   }
 
-  recordPayment(bookingId: string, dto: CreatePaymentDto, idempotencyKey: string, actor: DeskActor): Promise<LedgerResult> {
+  async recordPayment(bookingId: string, dto: CreatePaymentDto, idempotencyKey: string, actor: DeskActor): Promise<LedgerResult> {
+    await this.findOne(bookingId, actor.propertyId);
     return this.ledger.recordReceipt({
       bookingId,
       amount: dto.amount,
@@ -402,7 +478,7 @@ export class BookingsService {
     });
   }
 
-  reversePayment(
+  async reversePayment(
     bookingId: string,
     paymentId: string,
     reason: string,
@@ -410,6 +486,7 @@ export class BookingsService {
     actor: DeskActor,
   ): Promise<LedgerResult> {
     this.assertManager(actor);
+    await this.findOne(bookingId, actor.propertyId);
     return this.ledger.reverseReceipt({
       bookingId,
       paymentId,
@@ -419,8 +496,8 @@ export class BookingsService {
     });
   }
 
-  async getPayments(bookingId: string): Promise<Payment[]> {
-    await this.findOne(bookingId);
+  async getPayments(bookingId: string, propertyId: string): Promise<Payment[]> {
+    await this.findOne(bookingId, propertyId);
     return this.paymentRepository.find({
       where: { bookingId },
       order: { createdAt: 'DESC' },
@@ -519,7 +596,36 @@ export class BookingsService {
     }
   }
 
-  private async lockBooking(manager: EntityManager, id: string): Promise<Booking> {
+  async calendar(from: string, to: string, propertyId: string): Promise<Booking[]> {
+    return this.bookingRepository
+      .createQueryBuilder('booking')
+      .leftJoinAndSelect('booking.guest', 'guest')
+      .leftJoinAndSelect('booking.room', 'room')
+      .where('booking.propertyId = :propertyId', { propertyId })
+      .andWhere('booking.checkInDate < :to', { to })
+      .andWhere('booking.checkOutDate > :from', { from })
+      .andWhere('booking.status NOT IN (:...closed)', {
+        closed: [BookingStatus.CANCELLED, BookingStatus.NO_SHOW],
+      })
+      .orderBy('booking.checkInDate', 'ASC')
+      .getMany();
+  }
+
+  private async resolvePropertyId(actor: DeskActor, roomPropertyId: string | null): Promise<string> {
+    if (actor.propertyId) {
+      return actor.propertyId;
+    }
+    if (roomPropertyId) {
+      return roomPropertyId;
+    }
+    const property = await this.propertyRepository.findOne({ where: { isActive: true } });
+    if (!property) {
+      throw new BadRequestException('Property is not configured');
+    }
+    return property.id;
+  }
+
+  private async lockBooking(manager: EntityManager, id: string, propertyId?: string): Promise<Booking> {
     const booking = await manager.findOne(Booking, {
       where: { id },
       lock: { mode: 'pessimistic_write' },
@@ -527,6 +633,7 @@ export class BookingsService {
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }
+    assertPropertyScope(booking.propertyId, propertyId);
     return booking;
   }
 

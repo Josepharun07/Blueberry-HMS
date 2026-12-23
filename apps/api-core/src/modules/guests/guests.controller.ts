@@ -21,6 +21,7 @@ import { UserRole } from '../../common/enums/user-role.enum';
 interface AuthenticatedRequest {
   user?: {
     id?: string;
+    propertyId?: string;
   };
 }
 
@@ -35,12 +36,12 @@ export class GuestsController {
     @Body() createGuestDto: CreateGuestDto,
     @Request() req: AuthenticatedRequest,
   ) {
-    return this.guestsService.create(createGuestDto, this.requireUserId(req));
+    return this.guestsService.create(createGuestDto, this.requireUserId(req), this.requirePropertyId(req));
   }
 
   @Get()
-  findAll() {
-    return this.guestsService.findAll();
+  findAll(@Request() req: AuthenticatedRequest) {
+    return this.guestsService.findAll(this.requirePropertyId(req));
   }
 
   @Post('search')
@@ -51,12 +52,13 @@ export class GuestsController {
     return this.guestsService.search(
       searchGuestDto.query,
       this.requireUserId(req),
+      this.requirePropertyId(req),
     );
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.guestsService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.guestsService.findOne(id, this.requirePropertyId(req));
   }
 
   @Patch(':id')
@@ -69,12 +71,13 @@ export class GuestsController {
       id,
       updateGuestDto,
       this.requireUserId(req),
+      this.requirePropertyId(req),
     );
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.guestsService.remove(id);
+  remove(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.guestsService.remove(id, this.requirePropertyId(req));
   }
 
   private requireUserId(req: AuthenticatedRequest): string {
@@ -83,5 +86,13 @@ export class GuestsController {
       throw new UnauthorizedException('Authenticated user id is required');
     }
     return userId;
+  }
+
+  private requirePropertyId(req: AuthenticatedRequest): string {
+    const propertyId = req.user?.propertyId;
+    if (!propertyId) {
+      throw new UnauthorizedException('Property scope is required');
+    }
+    return propertyId;
   }
 }

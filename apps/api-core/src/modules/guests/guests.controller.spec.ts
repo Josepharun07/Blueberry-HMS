@@ -44,16 +44,13 @@ describe('GuestsController', () => {
     expect(guestsService.create).not.toHaveBeenCalled();
     expect(guestsService.update).not.toHaveBeenCalled();
 
-    await controller.search({ query: 'ada' } as SearchGuestDto, {
-      user: { id: 'user-1' },
-    });
-    await controller.create({} as CreateGuestDto, { user: { id: 'user-1' } });
-    await controller.update('guest-1', {} as UpdateGuestDto, {
-      user: { id: 'user-1' },
-    });
+    const actor = { user: { id: 'user-1', propertyId: 'property-1' } };
+    await controller.search({ query: 'ada' } as SearchGuestDto, actor);
+    await controller.create({} as CreateGuestDto, actor);
+    await controller.update('guest-1', {} as UpdateGuestDto, actor);
 
-    expect(guestsService.search).toHaveBeenCalledWith('ada', 'user-1');
-    expect(guestsService.create).toHaveBeenCalledWith({}, 'user-1');
-    expect(guestsService.update).toHaveBeenCalledWith('guest-1', {}, 'user-1');
+    expect(guestsService.search).toHaveBeenCalledWith('ada', 'user-1', 'property-1');
+    expect(guestsService.create).toHaveBeenCalledWith({}, 'user-1', 'property-1');
+    expect(guestsService.update).toHaveBeenCalledWith('guest-1', {}, 'user-1', 'property-1');
   });
 });

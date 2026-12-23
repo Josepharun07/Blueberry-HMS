@@ -9,6 +9,7 @@ import { Guest } from './entities/guest.entity';
 import { CreateGuestDto } from './dto/create-guest.dto';
 import { UpdateGuestDto } from './dto/update-guest.dto';
 import { CustomLoggerService } from '../../common/logging/logger.service';
+import { assertPropertyScope } from '../../common/authz/property-scope';
 
 @Injectable()
 export class GuestsService {
@@ -18,8 +19,11 @@ export class GuestsService {
     private logger: CustomLoggerService,
   ) {}
 
-  async create(createGuestDto: CreateGuestDto, userId: string): Promise<Guest> {
-    const guest = this.guestRepository.create(createGuestDto);
+  async create(createGuestDto: CreateGuestDto, userId: string, propertyId?: string): Promise<Guest> {
+    const guest = this.guestRepository.create({
+      ...createGuestDto,
+      propertyId: propertyId ?? null,
+    });
     const saved = await this.guestRepository.save(guest);
 
     this.logger.log(`Guest ${saved.id} created`, 'GuestsService');
@@ -30,14 +34,15 @@ export class GuestsService {
     return saved;
   }
 
-  async findAll(): Promise<Guest[]> {
+  async findAll(propertyId?: string): Promise<Guest[]> {
     const guests = await this.guestRepository.find({
+      where: propertyId ? { propertyId } : undefined,
       order: { createdAt: 'DESC' },
     });
     return guests.map((guest) => this.withoutDocumentNumber(guest));
   }
 
-  async search(query: string, userId: string): Promise<Guest[]> {
+  async search(query: string, userId: string, propertyId?: string): Promise<Guest[]> {
     const term = typeof query === 'string' ? query.trim() : '';
     if (term.length < 2 || term.length > 80) {
       throw new BadRequestException(
@@ -46,7 +51,7 @@ export class GuestsService {
     }
 
     const pattern = this.toContainsPattern(term);
-    const guests = await this.guestRepository
+    const lookup = this.guestRepository
       .createQueryBuilder('guest')
       .where(
         new Brackets((qb) => {
@@ -55,7 +60,11 @@ export class GuestsService {
             .orWhere({ email: ILike(pattern) })
             .orWhere({ phone: ILike(pattern) });
         }),
-      )
+      );
+    if (propertyId) {
+      lookup.andWhere('guest.propertyId = :propertyId', { propertyId });
+    }
+    const guests = await lookup
       .orderBy('guest.createdAt', 'DESC')
       .take(20)
       .getMany();
@@ -71,10 +80,13 @@ export class GuestsService {
     return guests.map((guest) => this.withoutDocumentNumber(guest));
   }
 
-  async findOne(id: string): Promise<Guest> {
+  async findOne(id: string, propertyId?: string): Promise<Guest> {
     const guest = await this.guestRepository.findOne({ where: { id } });
     if (!guest) {
       throw new NotFoundException(`Guest with ID ${id} not found`);
+    }
+    if (propertyId) {
+      assertPropertyScope(guest.propertyId, propertyId);
     }
     return guest;
   }
@@ -83,8 +95,9 @@ export class GuestsService {
     id: string,
     updateGuestDto: UpdateGuestDto,
     userId: string,
+    propertyId?: string,
   ): Promise<Guest> {
-    const guest = await this.findOne(id);
+    const guest = await this.findOne(id, propertyId);
     Object.assign(guest, updateGuestDto);
     const updated = await this.guestRepository.save(guest);
 
@@ -95,8 +108,8 @@ export class GuestsService {
     return updated;
   }
 
-  async remove(id: string): Promise<void> {
-    const guest = await this.findOne(id);
+  async remove(id: string, propertyId?: string): Promise<void> {
+    const guest = await this.findOne(id, propertyId);
     await this.guestRepository.remove(guest);
     this.logger.log(`Guest ${id} deleted`, 'GuestsService');
   }

@@ -17,12 +17,14 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BookingsService, DeskActor } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
+import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
+import { createBookingSchema, paymentSchema } from '../../common/validation/schemas';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReversePaymentDto } from './dto/reverse-payment.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
 
 interface AuthenticatedRequest {
-  user?: { id?: string; role?: UserRole };
+  user?: { id?: string; role?: UserRole; propertyId?: string };
 }
 
 @ApiTags('Bookings')
@@ -34,23 +36,41 @@ export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
 
   @Post('quote')
-  quote(@Body() dto: CreateBookingDto, @Request() req: AuthenticatedRequest) {
+  quote(
+    @Body(new ZodValidationPipe(createBookingSchema)) dto: CreateBookingDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     return this.bookingsService.quote(dto, this.actor(req));
   }
 
   @Post()
-  create(@Body() dto: CreateBookingDto, @Request() req: AuthenticatedRequest) {
+  create(
+    @Body(new ZodValidationPipe(createBookingSchema)) dto: CreateBookingDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
     return this.bookingsService.create(dto, this.actor(req));
   }
 
   @Get()
-  findAll() {
-    return this.bookingsService.findAll();
+  findAll(@Request() req: AuthenticatedRequest) {
+    return this.bookingsService.findAll(this.propertyId(req));
+  }
+
+  @Get('calendar')
+  calendar(@Request() req: AuthenticatedRequest) {
+    const today = new Date();
+    const from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1))
+      .toISOString()
+      .slice(0, 10);
+    const to = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 2, 1))
+      .toISOString()
+      .slice(0, 10);
+    return this.bookingsService.calendar(from, to, this.propertyId(req));
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.bookingsService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.bookingsService.findOne(id, this.propertyId(req));
   }
 
   @Patch(':id')
@@ -86,7 +106,7 @@ export class BookingsController {
   @Post(':id/payments')
   recordPayment(
     @Param('id') id: string,
-    @Body() dto: CreatePaymentDto,
+    @Body(new ZodValidationPipe(paymentSchema)) dto: CreatePaymentDto,
     @Headers('idempotency-key') idempotencyKey: string,
     @Request() req: AuthenticatedRequest,
   ) {
@@ -107,13 +127,13 @@ export class BookingsController {
   }
 
   @Get(':id/invoice')
-  invoice(@Param('id') id: string) {
-    return this.bookingsService.invoice(id);
+  invoice(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.bookingsService.invoice(id, this.propertyId(req));
   }
 
   @Get(':id/payments')
-  getPayments(@Param('id') id: string) {
-    return this.bookingsService.getPayments(id);
+  getPayments(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.bookingsService.getPayments(id, this.propertyId(req));
   }
 
   @Delete(':id')
@@ -125,6 +145,13 @@ export class BookingsController {
     if (!req.user?.id || !req.user.role) {
       throw new UnauthorizedException('Authenticated user id is required');
     }
-    return { id: req.user.id, role: req.user.role };
+    return { id: req.user.id, role: req.user.role, propertyId: req.user.propertyId };
+  }
+
+  private propertyId(req: AuthenticatedRequest): string {
+    if (!req.user?.propertyId) {
+      throw new UnauthorizedException('Property scope is required');
+    }
+    return req.user.propertyId;
   }
 }

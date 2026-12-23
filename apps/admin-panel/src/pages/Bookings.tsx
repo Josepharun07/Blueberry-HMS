@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '../lib/api/http';
 import type { Booking } from '../types/booking.types';
@@ -83,11 +84,6 @@ export function Bookings() {
     }
   };
 
-  const handleViewDetails = (booking: Booking) => {
-    setSelectedBooking(booking);
-    setIsDetailsModalOpen(true);
-  };
-
   const handleRecordPayment = (booking: Booking) => {
     setSelectedBooking(booking);
     setIsPaymentModalOpen(true);
@@ -144,7 +140,10 @@ export function Bookings() {
   return (
     <div className="p-8">
       <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Bookings</h1>
+        <div>
+          <div className="page-kicker">Reservation management</div>
+          <h1 className="display text-4xl text-gray-900">Reservations</h1>
+        </div>
         <button className="btn btn-primary" onClick={() => setIsCreateOpen(true)}>
           + New Booking
         </button>
@@ -222,12 +221,9 @@ export function Bookings() {
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div className="flex flex-col gap-1 items-end">
                     <div className="flex gap-2">
-                      <button 
-                        onClick={() => handleViewDetails(booking)}
-                        className="text-primary-600 hover:text-primary-900"
-                      >
+                      <Link to={`/reservations/${booking.id}`} className="text-primary-600 hover:text-primary-900">
                         View
-                      </button>
+                      </Link>
                       <button
                         onClick={() => setInvoiceBookingId(booking.id)}
                         className="text-primary-600 hover:text-primary-900"
