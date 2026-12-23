@@ -15,5 +15,9 @@ export const getTypeOrmConfig = (configService: ConfigService): DataSourceOption
     logging: false,
     dropSchema: false,
     namingStrategy: new SnakeNamingStrategy(),
+    ssl: configService.get('DB_SSL') === true ? { rejectUnauthorized: false } : undefined,
+    extra: {
+      max: 2,
+    },
   };
 };

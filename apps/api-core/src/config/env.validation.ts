@@ -29,6 +29,8 @@ export interface AppEnv {
   REDIS_URL: string;
   REFRESH_EXPIRES_IN: string;
   REFRESH_EXPIRES_MS: number;
+  DB_SSL: boolean;
+  SESSION_STORE: 'redis' | 'postgres';
 }
 
 function required(config: Record<string, unknown>, key: string): string {
@@ -106,9 +108,27 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     throw new Error('REFRESH_EXPIRES_IN must be longer than JWT_EXPIRES_IN');
   }
 
-  const redisUrl = required(config, 'REDIS_URL');
-  if (!/^redis:\/\//.test(redisUrl) && !/^rediss:\/\//.test(redisUrl)) {
-    throw new Error('REDIS_URL must be a redis:// or rediss:// URL');
+  const sessionStoreRaw = typeof config.SESSION_STORE === 'string' && config.SESSION_STORE.trim() !== ''
+    ? config.SESSION_STORE.trim()
+    : 'redis';
+  if (sessionStoreRaw !== 'redis' && sessionStoreRaw !== 'postgres') {
+    throw new Error('SESSION_STORE must be redis or postgres');
+  }
+  const sessionStore = sessionStoreRaw;
+
+  let redisUrl = '';
+  if (sessionStore === 'redis') {
+    redisUrl = required(config, 'REDIS_URL');
+    if (!/^redis:\/\//.test(redisUrl) && !/^rediss:\/\//.test(redisUrl)) {
+      throw new Error('REDIS_URL must be a redis:// or rediss:// URL');
+    }
+  }
+
+  const dbSslRaw = typeof config.DB_SSL === 'string' && config.DB_SSL.trim() !== ''
+    ? config.DB_SSL.trim()
+    : 'false';
+  if (!['true', 'false'].includes(dbSslRaw)) {
+    throw new Error('DB_SSL must be true or false');
   }
 
   const timeZone = required(config, 'PROPERTY_TIMEZONE');
@@ -143,6 +163,8 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     REDIS_URL: redisUrl,
     REFRESH_EXPIRES_IN: refreshExpiresIn,
     REFRESH_EXPIRES_MS: refreshExpiresMs,
+    DB_SSL: dbSslRaw === 'true',
+    SESSION_STORE: sessionStore,
   };
 }
 
