@@ -21,7 +21,7 @@ export class PublicBookingService {
 
   async propertyCard() {
     const property = await this.activeProperty();
-    const rooms = await this.rooms.find({ where: { isActive: true } });
+    const rooms = await this.rooms.find({ where: { isActive: true, propertyId: property.id } });
     const types = new Map<string, { type: string; fromRate: string; rooms: number; maxOccupancy: number }>();
     for (const room of rooms) {
       const current = types.get(room.type);
@@ -60,7 +60,8 @@ export class PublicBookingService {
       throw new BadRequestException(error instanceof Error ? error.message : 'Invalid dates');
     }
 
-    const rooms = await this.rooms.find({ where: { isActive: true } });
+    const property = await this.activeProperty();
+    const rooms = await this.rooms.find({ where: { isActive: true, propertyId: property.id } });
     const available: Array<{
       roomId: string;
       roomNumber: string;
@@ -169,7 +170,10 @@ export class PublicBookingService {
   }
 
   private async activeProperty(): Promise<Property> {
-    const property = await this.properties.findOne({ where: { isActive: true } });
+    const property = await this.properties.findOne({
+      where: { isActive: true },
+      order: { createdAt: 'ASC' },
+    });
     if (!property) {
       throw new NotFoundException('Property is not configured');
     }

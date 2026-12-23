@@ -20,6 +20,7 @@ describe('GuestsService', () => {
   let queryBuilder: {
     where: jest.Mock;
     orWhere: jest.Mock;
+    andWhere: jest.Mock;
     orderBy: jest.Mock;
     take: jest.Mock;
     getMany: jest.Mock;
@@ -48,6 +49,7 @@ describe('GuestsService', () => {
     queryBuilder = {
       where: jest.fn().mockReturnThis(),
       orWhere: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
       orderBy: jest.fn().mockReturnThis(),
       take: jest.fn().mockReturnThis(),
       getMany: jest.fn().mockResolvedValue([]),
@@ -146,12 +148,15 @@ describe('GuestsService', () => {
     const found = guest();
     queryBuilder.getMany.mockResolvedValue([found]);
 
-    const results = await service.search("  O'Brien % _ \\  ", 'user-1');
+    const results = await service.search("  O'Brien % _ \\  ", 'user-1', 'property-1');
 
     const { idNumber: _hidden, ...listed } = found;
     expect(results).toEqual([listed]);
     expect(JSON.stringify(results)).not.toContain('P-1234567');
     expect(guestRepository.createQueryBuilder).toHaveBeenCalledWith('guest');
+    expect(queryBuilder.andWhere).toHaveBeenCalledWith('guest.propertyId = :propertyId', {
+      propertyId: 'property-1',
+    });
     expect(queryBuilder.orderBy).toHaveBeenCalledWith(
       'guest.createdAt',
       'DESC',

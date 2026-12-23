@@ -97,19 +97,19 @@ export class RoomsService {
     return saved;
   }
 
-  async findAll(propertyId?: string): Promise<Room[]> {
+  async findAll(propertyId: string): Promise<Room[]> {
     return this.roomRepository.find({
-      where: propertyId ? { isActive: true, propertyId } : { isActive: true },
+      where: { isActive: true, propertyId },
       order: { roomNumber: 'ASC' },
     });
   }
 
-  async findAvailable(propertyId?: string): Promise<Room[]> {
+  async findAvailable(propertyId: string): Promise<Room[]> {
     return this.roomRepository.find({
       where: {
         status: RoomStatus.AVAILABLE,
         isActive: true,
-        ...(propertyId ? { propertyId } : {}),
+        propertyId,
       },
       order: { roomNumber: 'ASC' },
     });

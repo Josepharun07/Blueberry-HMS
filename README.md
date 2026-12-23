@@ -18,7 +18,7 @@ Wellness flow: book a spa room without overlapping the same treatment room, comp
 
 Night audit closes the business date only when departing stays are checked out and restaurant checks are settled. Purchasing records suppliers, par levels, and receipts that increase stock. Check-in and check-out queue lock jobs and do not wait for a lock vendor. A channel partner can post a signed reservation webhook. Search uses Postgres full-text and bounded lookups. An offline POS draft stays on the device until the check can be fired online.
 
-Insights reads a warehouse of daily snapshots. A refresh projects folio charges, payments, and stay counts for the last 31 business dates. Accommodation is spread across the stay nights so ADR is a room-night figure. Operations tiles use a snapshot that stays fresh for 45 seconds. Executive rows and CSV export do not scan the live folio. Export is limited to an owner and is written to the audit log. An owner or super admin can switch the active property on the session. Other staff stay on their assigned property. Kafka and a separate kitchen or payments service are not running: this property's event volume stays inside the modular monolith.
+Insights reads a warehouse of daily snapshots. A refresh projects folio charges, payments, and stay counts for the last 31 business dates. Accommodation is spread across the stay nights so ADR is a room-night figure. Operations tiles use a snapshot that stays fresh for 45 seconds. Executive rows and CSV export do not scan the live folio. Export is limited to an owner and is written to the audit log. An owner or super admin can switch the active property on the session. Other staff stay on their assigned property. After a switch, the desk report, payments, staff directory, and guest catalog stay on that property. Kafka and a separate kitchen or payments service are not running: this property's event volume stays inside the modular monolith.
 
 ## Reused from the earlier trial
 
@@ -97,6 +97,7 @@ Passwords are at least 12 characters. They live only in the local or deployment 
 - Deny-by-default route guard: a staff route needs a role, a capability, or an explicit authenticated marker
 - Capability map for front desk, housekeeping, kitchen, manager, owner
 - Property id stored on users, rooms, guests, bookings, folios, and notifications
+- Desk report, payment list, staff directory, room lists, guest lists, and the public room catalog read only the active property
 - Zod schemas on login, reservation create/quote, and public availability/booking; invalid types are rejected
 - class-validator remains on other DTOs with implicit conversion turned off
 - Login limited to 5 attempts a minute; public booking limited to 8 a minute
