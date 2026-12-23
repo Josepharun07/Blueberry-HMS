@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface BookingDetail {
   id: string;
@@ -62,7 +63,8 @@ export function ReservationDetail() {
   };
 
   if (!booking) {
-    return <div className="p-8">{error || 'Loading reservation…'}</div>;
+    if (error) return <div className="p-8">{error}</div>;
+    return <PageSkeleton variant="list" label="Loading reservation" />;
   }
 
   return (

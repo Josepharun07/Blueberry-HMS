@@ -115,7 +115,15 @@ export default function App() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 pb-16 grid gap-4 md:grid-cols-3">
+      <section className="mx-auto max-w-6xl px-6 pb-16 grid gap-4 md:grid-cols-3" aria-busy={!property}>
+        {!property && <p className="sr-only">Loading rooms</p>}
+        {!property && [1, 2, 3].map((slot) => (
+          <article key={slot} className="bg-white rounded-[1.5rem] p-5 border border-[#e7e1d6]" aria-hidden="true">
+            <div className="h-36 rounded-[1.2rem] bg-[#e7e1d6] mb-4 animate-pulse" />
+            <div className="h-3 w-20 bg-[#e7e1d6] rounded animate-pulse" />
+            <div className="h-7 w-32 bg-[#e7e1d6] rounded mt-3 animate-pulse" />
+          </article>
+        ))}
         {(property?.roomTypes ?? []).map((room) => (
           <article key={room.type} className="bg-white rounded-[1.5rem] p-5 border border-[#e7e1d6]">
             <div className="h-36 rounded-[1.2rem] bg-[#d9e2ea] mb-4" />

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
 import { useAuthStore } from '../lib/store/authStore';
 import { roleAtLeast } from '../lib/roles';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Movement {
   bookingId: string;
@@ -28,10 +29,15 @@ export function Dashboard() {
   const clearSession = useAuthStore((s) => s.clearSession);
   const user = useAuthStore((s) => s.user);
   const [report, setReport] = useState<DeskReport | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!roleAtLeast(user?.role, 'FRONT_DESK')) return;
+    if (!roleAtLeast(user?.role, 'FRONT_DESK')) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     apiFetch('/api/v1/reports/desk')
       .then(async (response) => {
         if (!response.ok) {
@@ -40,7 +46,8 @@ export function Dashboard() {
         }
         setReport((await response.json()) as DeskReport);
       })
-      .catch(() => setError('The desk report could not be loaded'));
+      .catch(() => setError('The desk report could not be loaded'))
+      .finally(() => setLoading(false));
   }, [user?.role]);
 
   return (
@@ -66,6 +73,9 @@ export function Dashboard() {
         <p className="text-sm text-gray-600">Room status is on the housekeeping board.</p>
       )}
 
+      {loading && roleAtLeast(user?.role, 'FRONT_DESK') && (
+        <PageSkeleton variant="cards" label="Loading the desk report" compact />
+      )}
       {report && (
         <>
           <div className="mb-8 grid gap-4 md:grid-cols-4">

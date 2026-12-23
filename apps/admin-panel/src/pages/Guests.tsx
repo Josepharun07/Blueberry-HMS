@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Guest {
   id: string;
@@ -21,6 +22,7 @@ export function Guests() {
   const [error, setError] = useState('');
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '' });
   const [selected, setSelected] = useState<Guest | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const loadDirectory = async () => {
     setError('');
@@ -28,9 +30,11 @@ export function Guests() {
     if (!response.ok) {
       setError('Guest directory could not be loaded');
       setGuests([]);
+      setLoading(false);
       return;
     }
     setGuests((await response.json()) as Guest[]);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -101,6 +105,8 @@ export function Guests() {
     }
     setSelected((await response.json()) as Guest);
   };
+
+  if (loading) return <PageSkeleton variant="table" label="Loading guests" />;
 
   return (
     <div className="p-8">

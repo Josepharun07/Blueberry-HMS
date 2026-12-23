@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Room {
   id: string;
@@ -13,14 +14,17 @@ const NEXT_STATUS = ['AVAILABLE', 'CLEANING', 'MAINTENANCE', 'OUT_OF_ORDER'];
 export function Housekeeping() {
   const [rooms, setRooms] = useState<Room[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/rooms');
     if (!response.ok) {
       setError('Rooms could not be loaded');
+      setLoading(false);
       return;
     }
     setRooms((await response.json()) as Room[]);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -44,6 +48,8 @@ export function Housekeeping() {
     status,
     rooms: rooms.filter((room) => room.status === status),
   }));
+
+  if (loading) return <PageSkeleton variant="list" label="Loading housekeeping" />;
 
   return (
     <div className="p-8">

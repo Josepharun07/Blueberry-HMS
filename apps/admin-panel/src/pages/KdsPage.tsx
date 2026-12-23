@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Ticket {
   id: string;
@@ -19,15 +20,18 @@ function ageLabel(seconds: number): string {
 export function KdsPage() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/fnb/kds/tickets');
     if (!response.ok) {
       setError('Kitchen tickets could not be loaded');
+      setLoading(false);
       return;
     }
     setError('');
     setTickets(await response.json() as Ticket[]);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -44,6 +48,8 @@ export function KdsPage() {
     }
     await load();
   };
+
+  if (loading) return <PageSkeleton variant="cards" label="Loading kitchen tickets" />;
 
   return (
     <div className="p-8">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface CalendarBooking {
   id: string;
@@ -13,6 +14,7 @@ interface CalendarBooking {
 
 export function CalendarPage() {
   const [bookings, setBookings] = useState<CalendarBooking[]>([]);
+  const [loading, setLoading] = useState(true);
   const now = new Date();
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -23,8 +25,11 @@ export function CalendarPage() {
       .then(async (response) => {
         if (response.ok) setBookings(await response.json());
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setLoading(false));
   }, []);
+
+  if (loading) return <PageSkeleton variant="table" label="Loading the calendar" />;
 
   const cells = useMemo(() => Array.from({ length: days }, (_, index) => index + 1), [days]);
 

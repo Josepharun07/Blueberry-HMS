@@ -17,6 +17,10 @@ export function Layout() {
   const [propertyId, setPropertyId] = useState(user?.propertyId ?? '');
 
   useEffect(() => {
+    if (user) {
+      setPropertyId(user.propertyId ?? '');
+      return;
+    }
     let cancelled = false;
     apiFetch('/api/v1/auth/me')
       .then(async (response) => {
@@ -31,7 +35,7 @@ export function Layout() {
     return () => {
       cancelled = true;
     };
-  }, [setSession]);
+  }, [setSession, user]);
 
   useEffect(() => {
     if (!user?.canSwitchProperty) {

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface Property {
   id: string;
@@ -14,6 +15,7 @@ export function PropertySettings() {
   const [property, setProperty] = useState<Property | null>(null);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     apiFetch('/api/v1/property/active')
@@ -28,7 +30,8 @@ export function PropertySettings() {
         }
         setProperty((await response.json()) as Property);
       })
-      .catch(() => setError('Property settings could not be loaded'));
+      .catch(() => setError('Property settings could not be loaded'))
+      .finally(() => setLoading(false));
   }, []);
 
   const save = async (event: FormEvent) => {
@@ -51,6 +54,8 @@ export function PropertySettings() {
     }
     setSaved('Saved');
   };
+
+  if (loading) return <PageSkeleton variant="list" label="Loading property settings" />;
 
   return (
     <div className="p-8">

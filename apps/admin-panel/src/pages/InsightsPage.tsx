@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { apiFetch } from '../lib/api/http';
+import { PageSkeleton } from '../components/common/PageSkeleton';
 import { useAuthStore } from '../lib/store/authStore';
 
 interface OpsTile {
@@ -52,6 +53,7 @@ export function InsightsPage() {
   const role = useAuthStore((state) => state.user?.role);
   const [data, setData] = useState<InsightsPayload | null>(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
   const canExport = role === 'OWNER' || role === 'SUPER_ADMIN';
 
   const load = async () => {
@@ -59,14 +61,17 @@ export function InsightsPage() {
     if (response.status === 403) {
       setError('Insights are available to managers and owners');
       setData(null);
+      setLoading(false);
       return;
     }
     if (!response.ok) {
       setError('Insights could not be loaded');
+      setLoading(false);
       return;
     }
     setError('');
     setData(await response.json() as InsightsPayload);
+    setLoading(false);
   };
 
   useEffect(() => {
@@ -105,6 +110,7 @@ export function InsightsPage() {
         Operations tiles refresh from a short-lived snapshot. Executive rows are read from the warehouse.
       </p>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      {loading && <PageSkeleton variant="cards" label="Loading insights" compact />}
       {data && (
         <div className="flex gap-3 mb-6">
           <button className="btn btn-primary" type="button" onClick={() => void refresh()}>Refresh warehouse</button>

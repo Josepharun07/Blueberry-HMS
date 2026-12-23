@@ -6,7 +6,7 @@ export class SearchService {
   constructor(private readonly dataSource: DataSource) {}
 
   async search(propertyId: string, query: string) {
-    const term = query.trim();
+    const term = query.replace(/[\u0000-\u001F\u007F]/g, '').trim();
     if (term.length < 2 || term.length > 80) {
       throw new BadRequestException('Search query must be between 2 and 80 characters');
     }
@@ -27,9 +27,9 @@ export class SearchService {
          JOIN guests g ON g.id = b.guest_id
          WHERE b.property_id = $1
            AND (
-             b.confirmation_number ILIKE $2
-             OR g.first_name ILIKE $2
-             OR g.last_name ILIKE $2
+             b.confirmation_number ILIKE $2 ESCAPE '\'
+             OR g.first_name ILIKE $2 ESCAPE '\'
+             OR g.last_name ILIKE $2 ESCAPE '\'
            )
          ORDER BY b.created_at DESC
          LIMIT 20`,
@@ -40,7 +40,7 @@ export class SearchService {
          FROM menu_items
          WHERE property_id = $1
            AND deleted_at IS NULL
-           AND name ILIKE $2
+           AND name ILIKE $2 ESCAPE '\'
          ORDER BY name ASC
          LIMIT 20`,
         [propertyId, `%${term.replace(/[\\%_]/g, '\\$&')}%`],
