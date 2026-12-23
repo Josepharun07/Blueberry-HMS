@@ -12,6 +12,7 @@ import { CustomLoggerService } from './common/logging/logger.service';
 export async function createApplication() {
   const app = await NestFactory.create(AppModule, {
     bufferLogs: true,
+    rawBody: true,
   });
 
   const logger = app.get(CustomLoggerService);

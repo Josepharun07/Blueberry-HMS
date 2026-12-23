@@ -31,6 +31,7 @@ export interface AppEnv {
   REFRESH_EXPIRES_MS: number;
   DB_SSL: boolean;
   SESSION_STORE: 'redis' | 'postgres';
+  CHANNEL_WEBHOOK_SECRET: string | null;
 }
 
 function required(config: Record<string, unknown>, key: string): string {
@@ -140,6 +141,10 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
 
   const legalName = optionalText(config, 'PROPERTY_LEGAL_NAME', 200);
   const gstin = optionalGstin(config);
+  const channelSecret = optionalText(config, 'CHANNEL_WEBHOOK_SECRET', 200);
+  if (channelSecret && channelSecret.length < 32) {
+    throw new Error('CHANNEL_WEBHOOK_SECRET must be at least 32 characters');
+  }
 
   return {
     NODE_ENV: nodeEnv,
@@ -165,6 +170,7 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     REFRESH_EXPIRES_MS: refreshExpiresMs,
     DB_SSL: dbSslRaw === 'true',
     SESSION_STORE: sessionStore,
+    CHANNEL_WEBHOOK_SECRET: channelSecret,
   };
 }
 

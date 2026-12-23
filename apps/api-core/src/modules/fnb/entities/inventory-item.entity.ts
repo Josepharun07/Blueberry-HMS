@@ -15,4 +15,7 @@ export class InventoryItem extends BaseEntity {
 
   @Column({ name: 'quantity_on_hand', type: 'int' })
   quantityOnHand: number;
+
+  @Column({ name: 'par_level', type: 'int', default: 0 })
+  parLevel: number;
 }

@@ -16,6 +16,7 @@ import { MenuItem } from './entities/menu-item.entity';
 import { OutletOrderLine } from './entities/outlet-order-line.entity';
 import { OutletOrder } from './entities/outlet-order.entity';
 import { PrepStation } from './entities/prep-station.entity';
+import { PosDraft } from './entities/pos-draft.entity';
 import { PrintJob } from './entities/print-job.entity';
 import { RecipeLine } from './entities/recipe-line.entity';
 import {
@@ -40,6 +41,7 @@ export class FnbService {
     @InjectRepository(KitchenTicket) private readonly tickets: Repository<KitchenTicket>,
     @InjectRepository(PrintJob) private readonly printJobs: Repository<PrintJob>,
     @InjectRepository(Booking) private readonly bookings: Repository<Booking>,
+    @InjectRepository(PosDraft) private readonly drafts: Repository<PosDraft>,
   ) {}
 
   async catalog(propertyId: string) {
@@ -272,6 +274,48 @@ export class FnbService {
     order.settlement = 'CASH';
     await this.orders.save(order);
     return this.presentOrder(order);
+  }
+
+  async saveDraft(
+    propertyId: string,
+    userId: string,
+    input: { clientDraftId: string; tableId: string; lines: Array<{ menuItemId: string; quantity: number }> },
+  ) {
+    const table = await this.tables.findOne({ where: { id: input.tableId, propertyId } });
+    if (!table) {
+      throw new NotFoundException('Table not found');
+    }
+    if (input.lines.length === 0 || input.lines.length > 40) {
+      throw new BadRequestException('A draft needs between 1 and 40 lines');
+    }
+    for (const line of input.lines) {
+      const item = await this.menu.findOne({ where: { id: line.menuItemId, propertyId, isAvailable: true } });
+      if (!item) {
+        throw new NotFoundException('Menu item not found');
+      }
+    }
+    const existing = await this.drafts.findOne({
+      where: { propertyId, clientDraftId: input.clientDraftId },
+    });
+    if (existing) {
+      return existing;
+    }
+    return this.drafts.save(this.drafts.create({
+      propertyId,
+      clientDraftId: input.clientDraftId,
+      tableId: input.tableId,
+      lines: input.lines,
+      status: 'OPEN',
+      createdBy: userId,
+    }));
+  }
+
+  listDrafts(propertyId: string) {
+    return this.drafts.find({
+      where: { propertyId, status: 'OPEN' },
+      order: { createdAt: 'DESC' },
+      take: 50,
+    });
   }
 
   async listPrintJobs(propertyId: string) {

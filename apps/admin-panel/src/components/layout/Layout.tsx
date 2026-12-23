@@ -20,7 +20,10 @@ export function Layout() {
   const groups = [
     {
       label: 'Overview',
-      items: [{ name: 'Dashboard', path: '/', show: true }],
+      items: [
+        { name: 'Dashboard', path: '/', show: true },
+        { name: 'Search', path: '/search', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+      ],
     },
     {
       label: 'Reservation management',
@@ -58,6 +61,8 @@ export function Layout() {
         { name: 'Notifications', path: '/notifications', show: true },
         { name: 'Settings', path: '/settings', show: true },
         { name: 'Housekeeping', path: '/housekeeping', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
+        { name: 'Night audit', path: '/night-audit', show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Purchasing', path: '/purchasing', show: roleAtLeast(user?.role, 'MANAGER') },
       ],
     },
   ];

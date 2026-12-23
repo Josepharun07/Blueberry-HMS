@@ -47,6 +47,8 @@ export function PosPage() {
   const [roomNumber, setRoomNumber] = useState('');
   const [guestLastName, setGuestLastName] = useState('');
   const [error, setError] = useState('');
+  const [offlineNote, setOfflineNote] = useState('');
+  const [draftLines, setDraftLines] = useState<Array<{ menuItemId: string; quantity: number }>>([]);
 
   const load = async () => {
     const response = await apiFetch('/api/v1/fnb/catalog');
@@ -90,6 +92,17 @@ export function PosPage() {
   const addItem = async (menuItemId: string) => {
     if (!order) return;
     setError('');
+    if (!navigator.onLine) {
+      const next = [...draftLines, { menuItemId, quantity: 1 }];
+      setDraftLines(next);
+      localStorage.setItem('bh_pos_draft', JSON.stringify({
+        clientDraftId: `draft-${order.tableId}`,
+        tableId: order.tableId,
+        lines: next,
+      }));
+      setOfflineNote('Offline draft saved on this device. Fire still needs a connection.');
+      return;
+    }
     const response = await apiFetch(`/api/v1/fnb/orders/${order.id}/lines`, {
       method: 'POST',
       body: JSON.stringify({ menuItemId, quantity: 1 }),
@@ -104,6 +117,28 @@ export function PosPage() {
   const fire = async () => {
     if (!order) return;
     setError('');
+    if (!navigator.onLine) {
+      setError('Fire needs a connection. The offline draft stays on this device.');
+      return;
+    }
+    const saved = localStorage.getItem('bh_pos_draft');
+    if (saved) {
+      const draft = JSON.parse(saved) as { clientDraftId: string; tableId: string; lines: Array<{ menuItemId: string; quantity: number }> };
+      await apiFetch('/api/v1/fnb/drafts', { method: 'POST', body: JSON.stringify(draft) });
+      for (const line of draft.lines) {
+        const added = await apiFetch(`/api/v1/fnb/orders/${order.id}/lines`, {
+          method: 'POST',
+          body: JSON.stringify(line),
+        });
+        if (!added.ok) {
+          setError('The offline draft could not be applied to this check');
+          return;
+        }
+      }
+      localStorage.removeItem('bh_pos_draft');
+      setDraftLines([]);
+      setOfflineNote('');
+    }
     const response = await apiFetch(`/api/v1/fnb/orders/${order.id}/fire`, { method: 'POST' });
     if (!response.ok) {
       const body = await response.json().catch(() => ({ message: 'The check could not be fired' }));
@@ -153,6 +188,7 @@ export function PosPage() {
       <div className="page-kicker">Restaurant</div>
       <h1 className="display text-4xl mt-1 mb-6">POS floor</h1>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      {offlineNote && <div className="mb-4 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm">{offlineNote}</div>}
       <div className="grid gap-6 lg:grid-cols-[220px_1fr_280px]">
         <div className="card">
           <h2 className="text-lg mb-3">Tables</h2>

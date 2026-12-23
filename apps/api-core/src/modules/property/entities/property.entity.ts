@@ -50,6 +50,9 @@ export class Property {
   @Column({ name: 'is_active', default: true })
   isActive: boolean;
 
+  @Column({ name: 'business_date', type: 'date', nullable: true })
+  businessDate: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

@@ -24,6 +24,13 @@ export const CAPABILITIES = [
   'activity.book',
   'package.attach',
   'report.read',
+  'night_audit.run',
+  'inventory.read',
+  'inventory.purchase',
+  'lock.read',
+  'lock.manage',
+  'search.read',
+  'channel.manage',
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -55,6 +62,12 @@ const ROLE_CAPABILITIES: Record<UserRole, readonly Capability[]> = {
     'activity.book',
     'package.attach',
     'report.read',
+    'night_audit.run',
+    'inventory.read',
+    'inventory.purchase',
+    'lock.read',
+    'lock.manage',
+    'search.read',
   ],
   [UserRole.FRONT_DESK]: [
     'reservation.read',
@@ -72,6 +85,8 @@ const ROLE_CAPABILITIES: Record<UserRole, readonly Capability[]> = {
     'activity.book',
     'package.attach',
     'report.read',
+    'lock.read',
+    'search.read',
   ],
   [UserRole.HOUSEKEEPING]: ['room.read', 'room.write', 'notification.read'],
   [UserRole.KITCHEN]: ['pos.access', 'kds.access', 'kds.bump', 'notification.read'],

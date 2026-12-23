@@ -9,6 +9,7 @@ import { MenuItem } from './entities/menu-item.entity';
 import { OutletOrderLine } from './entities/outlet-order-line.entity';
 import { OutletOrder } from './entities/outlet-order.entity';
 import { PrepStation } from './entities/prep-station.entity';
+import { PosDraft } from './entities/pos-draft.entity';
 import { PrintJob } from './entities/print-job.entity';
 import { RecipeLine } from './entities/recipe-line.entity';
 import { FnbController } from './fnb.controller';
@@ -26,6 +27,7 @@ import { FnbService } from './fnb.service';
       OutletOrderLine,
       KitchenTicket,
       PrintJob,
+      PosDraft,
       Booking,
     ]),
     FolioModule,

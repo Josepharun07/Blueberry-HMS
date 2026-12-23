@@ -26,4 +26,15 @@ describe('capability deny-by-default', () => {
     expect(hasCapability(UserRole.FRONT_DESK, 'spa.book')).toBe(true);
     expect(hasCapability(UserRole.HOUSEKEEPING, 'spa.access')).toBe(false);
   });
+
+  it('lets a manager run night audit and refuses front desk purchasing', () => {
+    expect(hasCapability(UserRole.MANAGER, 'night_audit.run')).toBe(true);
+    expect(hasCapability(UserRole.FRONT_DESK, 'night_audit.run')).toBe(false);
+    expect(hasCapability(UserRole.FRONT_DESK, 'inventory.purchase')).toBe(false);
+    expect(hasCapability(UserRole.MANAGER, 'inventory.purchase')).toBe(true);
+    expect(hasCapability(UserRole.FRONT_DESK, 'search.read')).toBe(true);
+    expect(hasCapability(UserRole.HOUSEKEEPING, 'search.read')).toBe(false);
+    expect(hasCapability(UserRole.OWNER, 'channel.manage')).toBe(true);
+    expect(hasCapability(UserRole.MANAGER, 'channel.manage')).toBe(false);
+  });
 });
