@@ -41,7 +41,7 @@ export function SettingsPage() {
       <div className="card">
         <div className="page-kicker">Roles and permissions</div>
         <p className="text-sm text-gray-600 mt-2">
-          Capabilities are deny-by-default. Front desk can run the stay. Housekeeping can change room status. Kitchen can reach the POS and KDS stubs only.
+          Capabilities are deny-by-default. Front desk can run the stay. Housekeeping can change room status. Kitchen can reach the POS and kitchen display.
         </p>
         <ul className="mt-4 text-sm space-y-1">
           {staff.map((person) => (
