@@ -42,10 +42,10 @@ export function SearchPage() {
           void search();
         }}
       >
-        <label className="label min-w-[16rem] flex-1" htmlFor="desk-search">
-          Search
-          <input id="desk-search" className="input mt-2" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
-        </label>
+        <div className="min-w-[16rem] flex-1">
+          <label className="label" htmlFor="desk-search">Search</label>
+          <input id="desk-search" className="input" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" />
+        </div>
         <button className="btn btn-primary" type="submit">Search</button>
       </form>
       {loading && <PageSkeleton variant="cards" label="Searching" />}

@@ -111,7 +111,9 @@ export default function App() {
     setConfirmation(data.confirmationNumber);
   };
 
-  const step = confirmation ? 3 : selected ? 3 : searched ? 2 : 1;
+  let step = 1;
+  if (searched) step = 2;
+  if (selected || confirmation) step = 3;
 
   return (
     <div>
@@ -175,18 +177,18 @@ export default function App() {
           <div className="grid gap-10 md:grid-cols-2">
             <form onSubmit={(event) => void search(event)} className="space-y-4">
               <h2 className="text-3xl">Find a room</h2>
-              <label className="block text-sm font-medium">
-                Check-in
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="date" value={checkInDate} onChange={(event) => setCheckInDate(event.target.value)} />
-              </label>
-              <label className="block text-sm font-medium">
-                Check-out
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="date" value={checkOutDate} onChange={(event) => setCheckOutDate(event.target.value)} />
-              </label>
-              <label className="block text-sm font-medium">
-                Guests
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="number" min={1} max={10} value={guests} onChange={(event) => setGuests(Number(event.target.value))} />
-              </label>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-check-in">Check-in</label>
+                <input id="guest-check-in" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="date" value={checkInDate} onChange={(event) => setCheckInDate(event.target.value)} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-check-out">Check-out</label>
+                <input id="guest-check-out" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="date" value={checkOutDate} onChange={(event) => setCheckOutDate(event.target.value)} />
+              </div>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-count">Guests</label>
+                <input id="guest-count" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="number" min={1} max={10} value={guests} onChange={(event) => setGuests(Number(event.target.value))} />
+              </div>
               <button className="rounded-xl bg-[#1b2430] px-5 text-white" type="submit">Search availability</button>
               {searched && offers.length === 0 && !message && (
                 <p className="text-sm text-[color:var(--ink-soft)]">No rooms are open for those dates. Try another night.</p>
@@ -213,30 +215,30 @@ export default function App() {
               <p className="text-sm text-[color:var(--ink-soft)]">
                 {selected ? `Room ${selected.roomNumber} is selected. The desk prices the stay.` : 'Pick a room before sending your details.'}
               </p>
-              <label className="block text-sm font-medium">
-                First name
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={firstName} onChange={(event) => setFirstName(event.target.value)} required autoComplete="given-name" />
-              </label>
-              <label className="block text-sm font-medium">
-                Last name
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={lastName} onChange={(event) => setLastName(event.target.value)} required autoComplete="family-name" />
-              </label>
-              <label className="block text-sm font-medium">
-                Email
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
-              </label>
-              <label className="block text-sm font-medium">
-                Phone
-                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="tel" />
-              </label>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-first">First name</label>
+                <input id="guest-first" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={firstName} onChange={(event) => setFirstName(event.target.value)} required autoComplete="given-name" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-last">Last name</label>
+                <input id="guest-last" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={lastName} onChange={(event) => setLastName(event.target.value)} required autoComplete="family-name" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-email">Email</label>
+                <input id="guest-email" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium" htmlFor="guest-phone">Phone</label>
+                <input id="guest-phone" className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="tel" />
+              </div>
               <button className="rounded-xl bg-[#1b2430] px-5 text-white disabled:opacity-50" type="submit" disabled={!selected}>
                 Request reservation
               </button>
               {message && <p className="text-sm text-[#8f2d2d]" role="alert">{message}</p>}
               {confirmation && (
-                <p className="rounded-xl bg-[#e5f4ec] px-4 py-3 text-sm text-[#1d6a49]" role="status">
+                <output className="block rounded-xl bg-[#e5f4ec] px-4 py-3 text-sm text-[#1d6a49]">
                   Reservation confirmed: {confirmation}. Keep this number for the stay desk.
-                </p>
+                </output>
               )}
             </form>
           </div>
