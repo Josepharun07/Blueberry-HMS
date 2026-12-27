@@ -57,6 +57,13 @@ export const switchPropertySchema = z
   })
   .strict();
 
+export const incidentalChargeSchema = z
+  .object({
+    amount: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Amount must be a decimal string'),
+    description: z.string().trim().min(2).max(120),
+  })
+  .strict();
+
 export const paymentSchema = z
   .object({
     amount: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Amount must be a decimal string'),

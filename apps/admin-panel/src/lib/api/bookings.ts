@@ -46,6 +46,9 @@ export const bookingsApi = {
   cancel: async (id: string) =>
     parse<Booking>(await apiFetch(`/api/v1/bookings/${id}/cancel`, { method: 'POST' })),
 
+  noShow: async (id: string) =>
+    parse<Booking>(await apiFetch(`/api/v1/bookings/${id}/no-show`, { method: 'POST' })),
+
   recordPayment: async (
     bookingId: string,
     data: { amount: string; paymentMethod: string; reference?: string; notes?: string },

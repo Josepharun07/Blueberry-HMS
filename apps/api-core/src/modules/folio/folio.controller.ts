@@ -1,9 +1,11 @@
-import { Controller, Get, Param, Request, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Request, UnauthorizedException } from '@nestjs/common';
 import { RequireCapability } from '../../common/decorators/capability.decorator';
+import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
+import { incidentalChargeSchema } from '../../common/validation/schemas';
 import { FolioService } from './folio.service';
 
 interface ActorRequest {
-  user?: { propertyId?: string };
+  user?: { id?: string; propertyId?: string };
 }
 
 @Controller('folios')
@@ -19,6 +21,19 @@ export class FolioController {
   @Get('booking/:bookingId')
   byBooking(@Param('bookingId') bookingId: string, @Request() req: ActorRequest) {
     return this.folios.getByBooking(bookingId, this.propertyId(req));
+  }
+
+  @Post('booking/:bookingId/charges')
+  @RequireCapability('folio.post')
+  postCharge(
+    @Param('bookingId') bookingId: string,
+    @Body(new ZodValidationPipe(incidentalChargeSchema)) body: { amount: string; description: string },
+    @Request() req: ActorRequest,
+  ) {
+    if (!req.user?.id) {
+      throw new UnauthorizedException('Staff session is required');
+    }
+    return this.folios.postIncidental(bookingId, this.propertyId(req), req.user.id, body);
   }
 
   private propertyId(req: ActorRequest): string {
