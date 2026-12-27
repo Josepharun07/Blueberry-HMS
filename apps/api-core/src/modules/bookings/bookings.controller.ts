@@ -16,9 +16,15 @@ import { UserRole } from '../../common/enums/user-role.enum';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BookingsService, DeskActor } from './bookings.service';
+import type { StayAvailabilityQuery } from './bookings.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
-import { createBookingSchema, paymentSchema } from '../../common/validation/schemas';
+import {
+  createBookingSchema,
+  paymentSchema,
+  staffAvailabilitySchema,
+  updateBookingSchema,
+} from '../../common/validation/schemas';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReversePaymentDto } from './dto/reverse-payment.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
@@ -34,6 +40,14 @@ interface AuthenticatedRequest {
 @Roles(UserRole.FRONT_DESK)
 export class BookingsController {
   constructor(private readonly bookingsService: BookingsService) {}
+
+  @Post('availability')
+  availability(
+    @Body(new ZodValidationPipe(staffAvailabilitySchema)) body: StayAvailabilityQuery,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.bookingsService.searchAvailability(body, this.propertyId(req));
+  }
 
   @Post('quote')
   quote(
@@ -76,10 +90,15 @@ export class BookingsController {
   @Patch(':id')
   update(
     @Param('id') id: string,
-    @Body() dto: UpdateBookingDto,
+    @Body(new ZodValidationPipe(updateBookingSchema)) dto: UpdateBookingDto,
     @Request() req: AuthenticatedRequest,
   ) {
     return this.bookingsService.update(id, dto, this.actor(req));
+  }
+
+  @Post(':id/confirm')
+  confirm(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
+    return this.bookingsService.confirm(id, this.actor(req));
   }
 
   @Post(':id/check-in')

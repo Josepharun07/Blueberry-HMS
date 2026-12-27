@@ -45,8 +45,18 @@ export interface Booking {
   internalNotes?: string;
   bookingSource?: string;
   confirmationNumber: string;
+  holdExpiresAt?: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface StayOffer {
+  roomId: string;
+  roomNumber: string;
+  type: string;
+  nightlyRate: string;
+  maxOccupancy: number;
+  status: string;
 }
 
 export interface CreateBookingDto {

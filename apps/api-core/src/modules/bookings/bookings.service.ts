@@ -24,7 +24,7 @@ import {
   subtractPaise,
 } from '../../common/money/money';
 import { Guest } from '../guests/entities/guest.entity';
-import { Room, RoomStatus } from '../rooms/entities/room.entity';
+import { Room, RoomStatus, RoomType } from '../rooms/entities/room.entity';
 import { CreateBookingDto } from './dto/create-booking.dto';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdateBookingDto } from './dto/update-booking.dto';
@@ -38,6 +38,26 @@ import { LockAction } from '../locks/entities/lock-job.entity';
 import { Property } from '../property/entities/property.entity';
 import { assertPropertyScope } from '../../common/authz/property-scope';
 import { assertTransition } from './reservation-state';
+import { occupyingStaySql, publicHoldExpiresAt } from './stay-inventory';
+import { cleanOptionalGuestText } from '../../common/validation/guest-text';
+
+export interface StayAvailabilityQuery {
+  checkInDate: string;
+  checkOutDate: string;
+  guests: number;
+  roomType?: RoomType;
+}
+
+export interface StayOffer {
+  roomId: string;
+  roomNumber: string;
+  type: RoomType;
+  nightlyRate: string;
+  maxOccupancy: number;
+  viewType: string;
+  description: string;
+  status: RoomStatus;
+}
 
 export interface DeskActor {
   id: string;
@@ -77,22 +97,83 @@ export class BookingsService {
   ) {}
 
   async quote(dto: CreateBookingDto, actor: DeskActor): Promise<BookingQuote> {
-    const room = await this.roomRepository.findOne({ where: { id: dto.roomId } });
+    return this.quoteRoom(
+      {
+        roomId: dto.roomId,
+        checkInDate: dto.checkInDate,
+        checkOutDate: dto.checkOutDate,
+        numberOfGuests: dto.numberOfGuests,
+        discountBasisPoints: dto.discountBasisPoints,
+        discountReason: dto.discountReason,
+      },
+      actor,
+    );
+  }
+
+  async quoteRoom(
+    input: {
+      roomId: string;
+      checkInDate: string;
+      checkOutDate: string;
+      numberOfGuests: number;
+      discountBasisPoints?: number;
+      discountReason?: string;
+    },
+    actor: DeskActor,
+  ): Promise<BookingQuote> {
+    const room = await this.roomRepository.findOne({ where: { id: input.roomId } });
     if (!room || !room.isActive) {
       throw new NotFoundException('Room not found');
     }
     assertPropertyScope(room.propertyId, actor.propertyId);
-    return this.priceStay(dto, actor, {
+    await this.assertRoomSellable(room, input.checkInDate, input.checkOutDate);
+    return this.priceStay(input, actor, {
       nightlyRatePaise: decimalToPaise(room.basePrice),
       maxOccupancy: room.maxOccupancy,
       blocked: room.status === RoomStatus.OUT_OF_ORDER || room.status === RoomStatus.MAINTENANCE,
     }).quote;
   }
 
+  async searchAvailability(query: StayAvailabilityQuery, propertyId: string): Promise<{
+    checkInDate: string;
+    checkOutDate: string;
+    rooms: StayOffer[];
+  }> {
+    try {
+      nightsBetween(query.checkInDate, query.checkOutDate);
+    } catch (error) {
+      throw this.moneyError(error);
+    }
+
+    const rooms = await this.roomRepository.find({
+      where: { isActive: true, propertyId },
+      order: { roomNumber: 'ASC' },
+    });
+    const occupied = await this.occupiedRoomIds(propertyId, query.checkInDate, query.checkOutDate);
+    const available: StayOffer[] = [];
+    for (const room of rooms) {
+      if (query.roomType && room.type !== query.roomType) continue;
+      if (room.maxOccupancy < query.guests) continue;
+      if (room.status === RoomStatus.OUT_OF_ORDER || room.status === RoomStatus.MAINTENANCE) continue;
+      if (occupied.has(room.id)) continue;
+      available.push({
+        roomId: room.id,
+        roomNumber: room.roomNumber,
+        type: room.type,
+        nightlyRate: room.basePrice,
+        maxOccupancy: room.maxOccupancy,
+        viewType: room.viewType,
+        description: room.description,
+        status: room.status,
+      });
+    }
+    return { checkInDate: query.checkInDate, checkOutDate: query.checkOutDate, rooms: available };
+  }
+
   async create(
     dto: CreateBookingDto,
     actor: DeskActor,
-    options?: { publicIdempotencyKey?: string },
+    options?: { publicIdempotencyKey?: string; holdForDesk?: boolean },
   ): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
       const guest = await manager.findOne(Guest, { where: { id: dto.guestId } });
@@ -130,14 +211,18 @@ export class BookingsService {
         discountAmount: priced.quote.discountAmount,
         totalAmount: priced.quote.totalAmount,
         paidAmount: paiseToRupeeString(0),
-        status: BookingStatus.CONFIRMED,
         paymentStatus: paymentStatusFor(0, priced.quote.totalPaise) as PaymentStatus,
-        specialRequests: dto.specialRequests?.trim() || null,
-        internalNotes: this.withDiscountNote(dto.internalNotes, priced.discountReason),
+        specialRequests: cleanOptionalGuestText(dto.specialRequests, 1000, 'Special requests') || null,
+        internalNotes: this.withDiscountNote(
+          cleanOptionalGuestText(dto.internalNotes, 1000, 'Internal notes'),
+          priced.discountReason,
+        ),
         bookingSource: dto.bookingSource?.trim() || null,
         createdBy: actor.id,
         confirmationNumber: this.confirmationNumber(dto.checkInDate),
         publicIdempotencyKey: options?.publicIdempotencyKey ?? null,
+        status: options?.holdForDesk ? BookingStatus.PENDING : BookingStatus.CONFIRMED,
+        holdExpiresAt: options?.holdForDesk ? publicHoldExpiresAt() : null,
       });
       const propertyId = await this.resolvePropertyId(actor, room.propertyId);
       booking.propertyId = propertyId;
@@ -196,6 +281,7 @@ export class BookingsService {
       const booking = await manager.findOne(Booking, {
         where: { id },
         lock: { mode: 'pessimistic_write' },
+        loadEagerRelations: false,
       });
       if (!booking) {
         throw new NotFoundException('Booking not found');
@@ -214,13 +300,18 @@ export class BookingsService {
       }
 
       if (dto.specialRequests !== undefined) {
-        booking.specialRequests = dto.specialRequests.trim();
+        booking.specialRequests = cleanOptionalGuestText(dto.specialRequests, 1000, 'Special requests') || null;
       }
       if (dto.internalNotes !== undefined) {
-        booking.internalNotes = dto.internalNotes.trim();
+        booking.internalNotes = cleanOptionalGuestText(dto.internalNotes, 1000, 'Internal notes') || null;
       }
 
       if (scheduleChange) {
+        const previous = {
+          roomPaise: decimalToPaise(booking.roomRate) * booking.numberOfNights,
+          discountPaise: decimalToPaise(booking.discountAmount),
+          taxPaise: decimalToPaise(booking.taxAmount),
+        };
         const roomId = dto.roomId ?? booking.roomId;
         const room = await manager.findOne(Room, {
           where: { id: roomId },
@@ -229,6 +320,7 @@ export class BookingsService {
         if (!room || !room.isActive) {
           throw new NotFoundException('Room not found');
         }
+        assertPropertyScope(room.propertyId, actor.propertyId);
 
         const next: CreateBookingDto = {
           guestId: booking.guestId,
@@ -267,10 +359,20 @@ export class BookingsService {
         if (priced.discountReason) {
           booking.internalNotes = this.withDiscountNote(booking.internalNotes, priced.discountReason);
         }
+        await this.folios.repriceStay(manager, booking.id, previous, {
+          roomPaise: priced.quote.roomPaise,
+          discountPaise: priced.quote.discountPaise,
+          taxPaise: priced.quote.taxPaise,
+        });
       }
 
       const saved = await manager.save(booking);
-      this.logger.audit('BOOKING_UPDATED', actor.id, { bookingId: saved.id });
+      this.logger.audit('BOOKING_UPDATED', actor.id, {
+        bookingId: saved.id,
+        roomId: saved.roomId,
+        checkInDate: this.asCalendarDate(saved.checkInDate),
+        checkOutDate: this.asCalendarDate(saved.checkOutDate),
+      });
       return saved;
     });
   }
@@ -368,6 +470,44 @@ export class BookingsService {
     });
   }
 
+  async confirm(id: string, actor: DeskActor): Promise<Booking> {
+    return this.dataSource.transaction(async (manager) => {
+      const booking = await this.lockBooking(manager, id, actor.propertyId);
+      try {
+        assertTransition(booking.status, BookingStatus.CONFIRMED);
+      } catch {
+        throw new BadRequestException('Only a pending reservation request can be confirmed');
+      }
+
+      const room = await manager.findOne(Room, {
+        where: { id: booking.roomId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!room || !room.isActive) {
+        throw new NotFoundException('Room not found');
+      }
+      if (room.status === RoomStatus.OUT_OF_ORDER || room.status === RoomStatus.MAINTENANCE) {
+        throw new ConflictException('Room is blocked and cannot be sold');
+      }
+      await this.assertNoOverlap(
+        manager,
+        room.id,
+        this.asCalendarDate(booking.checkInDate),
+        this.asCalendarDate(booking.checkOutDate),
+        booking.id,
+      );
+
+      booking.status = BookingStatus.CONFIRMED;
+      booking.holdExpiresAt = null;
+      const saved = await manager.save(booking);
+      this.logger.audit('BOOKING_CONFIRMED', actor.id, {
+        bookingId: saved.id,
+        confirmationNumber: saved.confirmationNumber,
+      });
+      return saved;
+    });
+  }
+
   async cancel(id: string, actor: DeskActor): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
       const booking = await this.lockBooking(manager, id, actor.propertyId);
@@ -378,6 +518,7 @@ export class BookingsService {
         await manager.update(Room, booking.roomId, { status: RoomStatus.CLEANING });
       }
       booking.status = BookingStatus.CANCELLED;
+      booking.holdExpiresAt = null;
       const saved = await manager.save(booking);
       this.logger.audit('BOOKING_CANCELLED', actor.id, {
         bookingId: id,
@@ -594,9 +735,7 @@ export class BookingsService {
     const query = manager
       .createQueryBuilder(Booking, 'booking')
       .where('booking.roomId = :roomId', { roomId })
-      .andWhere('booking.status NOT IN (:...open)', {
-        open: [BookingStatus.CANCELLED, BookingStatus.NO_SHOW],
-      })
+      .andWhere(occupyingStaySql('booking'))
       .andWhere('booking.checkInDate < :checkOut', { checkOut })
       .andWhere('booking.checkOutDate > :checkIn', { checkIn });
 
@@ -618,11 +757,39 @@ export class BookingsService {
       .where('booking.propertyId = :propertyId', { propertyId })
       .andWhere('booking.checkInDate < :to', { to })
       .andWhere('booking.checkOutDate > :from', { from })
-      .andWhere('booking.status NOT IN (:...closed)', {
-        closed: [BookingStatus.CANCELLED, BookingStatus.NO_SHOW],
-      })
+      .andWhere(occupyingStaySql('booking'))
       .orderBy('booking.checkInDate', 'ASC')
       .getMany();
+  }
+
+  private async occupiedRoomIds(propertyId: string, checkIn: string, checkOut: string): Promise<Set<string>> {
+    const rows = await this.bookingRepository
+      .createQueryBuilder('booking')
+      .select('booking.roomId', 'roomId')
+      .where('booking.propertyId = :propertyId', { propertyId })
+      .andWhere(occupyingStaySql('booking'))
+      .andWhere('booking.checkInDate < :checkOut', { checkOut })
+      .andWhere('booking.checkOutDate > :checkIn', { checkIn })
+      .getRawMany<{ roomId: string }>();
+    return new Set(rows.map((row) => row.roomId));
+  }
+
+  private async assertRoomSellable(room: Room, checkIn: string, checkOut: string, ignoreBookingId?: string) {
+    if (room.status === RoomStatus.OUT_OF_ORDER || room.status === RoomStatus.MAINTENANCE) {
+      throw new ConflictException('Room is blocked and cannot be sold');
+    }
+    const query = this.bookingRepository
+      .createQueryBuilder('booking')
+      .where('booking.roomId = :roomId', { roomId: room.id })
+      .andWhere(occupyingStaySql('booking'))
+      .andWhere('booking.checkInDate < :checkOut', { checkOut })
+      .andWhere('booking.checkOutDate > :checkIn', { checkIn });
+    if (ignoreBookingId) {
+      query.andWhere('booking.id != :ignoreBookingId', { ignoreBookingId });
+    }
+    if ((await query.getCount()) > 0) {
+      throw new ConflictException('Room is not available for the selected dates');
+    }
   }
 
   private async resolvePropertyId(actor: DeskActor, roomPropertyId: string | null): Promise<string> {
@@ -642,6 +809,7 @@ export class BookingsService {
   private async lockBooking(manager: EntityManager, id: string, propertyId?: string): Promise<Booking> {
     const booking = await manager
       .createQueryBuilder(Booking, 'booking')
+      .setFindOptions({ loadEagerRelations: false })
       .setLock('pessimistic_write', undefined, ['booking'])
       .where('booking.id = :id', { id })
       .getOne();

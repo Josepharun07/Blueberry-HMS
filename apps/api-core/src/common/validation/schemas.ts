@@ -37,6 +37,17 @@ export const publicAvailabilitySchema = z
   })
   .strict();
 
+export const staffAvailabilitySchema = publicAvailabilitySchema;
+
+export const publicQuoteSchema = z
+  .object({
+    roomId: uuid,
+    checkInDate: calendarDate,
+    checkOutDate: calendarDate,
+    numberOfGuests: z.number().int().min(1).max(10),
+  })
+  .strict();
+
 export const publicBookingSchema = z
   .object({
     roomId: uuid,
@@ -48,6 +59,28 @@ export const publicBookingSchema = z
     email: z.string().email().max(120),
     phone: z.string().trim().min(6).max(30),
     specialRequests: z.string().max(1000).optional(),
+  })
+  .strict();
+
+export const publicLookupSchema = z
+  .object({
+    confirmationNumber: z
+      .string()
+      .trim()
+      .regex(/^BH\d{8}[0-9A-F]{8}$/i, 'Confirmation reference is invalid'),
+  })
+  .strict();
+
+export const updateBookingSchema = z
+  .object({
+    roomId: uuid.optional(),
+    checkInDate: calendarDate.optional(),
+    checkOutDate: calendarDate.optional(),
+    numberOfGuests: z.number().int().min(1).max(10).optional(),
+    discountBasisPoints: z.number().int().min(0).max(10_000).optional(),
+    discountReason: z.string().max(200).optional(),
+    specialRequests: z.string().max(1000).optional(),
+    internalNotes: z.string().max(1000).optional(),
   })
   .strict();
 

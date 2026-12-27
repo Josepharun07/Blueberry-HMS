@@ -1,5 +1,5 @@
 import { apiFetch } from './http';
-import type { Booking, BookingQuote, CreateBookingDto } from '../../types/booking.types';
+import type { Booking, BookingQuote, CreateBookingDto, StayOffer } from '../../types/booking.types';
 
 async function parse<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -20,6 +20,14 @@ export const bookingsApi = {
   getAll: async () => parse<Booking[]>(await apiFetch('/api/v1/bookings')),
 
   getById: async (id: string) => parse<Booking>(await apiFetch(`/api/v1/bookings/${id}`)),
+
+  availability: async (data: { checkInDate: string; checkOutDate: string; guests: number }) =>
+    parse<{ rooms: StayOffer[] }>(
+      await apiFetch('/api/v1/bookings/availability', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    ),
 
   quote: async (data: CreateBookingDto) =>
     parse<BookingQuote>(
@@ -42,6 +50,20 @@ export const bookingsApi = {
 
   checkOut: async (id: string) =>
     parse<Booking>(await apiFetch(`/api/v1/bookings/${id}/check-out`, { method: 'POST' })),
+
+  confirm: async (id: string) =>
+    parse<Booking>(await apiFetch(`/api/v1/bookings/${id}/confirm`, { method: 'POST' })),
+
+  update: async (
+    id: string,
+    data: { roomId?: string; checkInDate?: string; checkOutDate?: string; numberOfGuests?: number },
+  ) =>
+    parse<Booking>(
+      await apiFetch(`/api/v1/bookings/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    ),
 
   cancel: async (id: string) =>
     parse<Booking>(await apiFetch(`/api/v1/bookings/${id}/cancel`, { method: 'POST' })),
@@ -66,5 +88,6 @@ export const bookingsApi = {
 export const bookingActions = {
   checkIn: bookingsApi.checkIn,
   checkOut: bookingsApi.checkOut,
+  confirm: bookingsApi.confirm,
   cancel: bookingsApi.cancel,
 };

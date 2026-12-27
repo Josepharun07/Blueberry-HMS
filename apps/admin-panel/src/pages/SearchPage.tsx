@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
 import { PageSkeleton } from '../components/common/PageSkeleton';
-import { StatusChip } from '../components/common/StatusChip';
+import { StatusChip, bookingStatusLabel } from '../components/common/StatusChip';
 
 interface SearchResult {
   guests: Array<{ id: string; firstName: string; lastName: string; email: string }>;
@@ -66,7 +66,7 @@ export function SearchPage() {
             <ul className="text-sm space-y-2">
               {result.bookings.map((booking) => (
                 <li key={booking.id}>
-                  <Link to={`/reservations/${booking.id}`}>{booking.confirmationNumber}</Link> · <StatusChip value={booking.status} />
+                  <Link to={`/reservations/${booking.id}`}>{booking.confirmationNumber}</Link> · <StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} />
                 </li>
               ))}
             </ul>
