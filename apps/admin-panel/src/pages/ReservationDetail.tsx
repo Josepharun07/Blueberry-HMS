@@ -4,8 +4,8 @@ import { apiFetch } from '../lib/api/http';
 import { bookingsApi } from '../lib/api/bookings';
 import { InvoiceModal } from '../components/bookings/InvoiceModal';
 import { PageSkeleton } from '../components/common/PageSkeleton';
-import { StatusChip } from '../components/common/StatusChip';
-import type { Booking } from '../types/booking.types';
+import { StatusChip, bookingStatusLabel } from '../components/common/StatusChip';
+import type { Booking, StayOffer } from '../types/booking.types';
 
 interface FolioView {
   status: string;
@@ -34,6 +34,11 @@ export function ReservationDetail() {
   const [chargeAmount, setChargeAmount] = useState('');
   const [chargeDescription, setChargeDescription] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editRoomId, setEditRoomId] = useState('');
+  const [editCheckIn, setEditCheckIn] = useState('');
+  const [editCheckOut, setEditCheckOut] = useState('');
+  const [editGuests, setEditGuests] = useState('2');
+  const [openRooms, setOpenRooms] = useState<StayOffer[]>([]);
 
   const load = async () => {
     if (!id) return;
@@ -45,7 +50,12 @@ export function ReservationDetail() {
       setError('Reservation could not be loaded');
       return;
     }
-    setBooking(await bookingRes.json() as Booking);
+    const next = await bookingRes.json() as Booking;
+    setBooking(next);
+    setEditRoomId(next.roomId);
+    setEditCheckIn(String(next.checkInDate).slice(0, 10));
+    setEditCheckOut(String(next.checkOutDate).slice(0, 10));
+    setEditGuests(String(next.numberOfGuests));
     if (folioRes.ok) setFolio(await folioRes.json() as FolioView);
   };
 
@@ -115,10 +125,53 @@ export function ReservationDetail() {
     return <PageSkeleton variant="list" label="Loading reservation" />;
   }
 
+  const canConfirm = booking.status === 'PENDING';
+  const canModify = booking.status === 'PENDING' || booking.status === 'CONFIRMED';
   const canCheckIn = booking.status === 'CONFIRMED';
   const canCheckOut = booking.status === 'CHECKED_IN';
   const canPay = booking.status === 'CONFIRMED' || booking.status === 'CHECKED_IN';
   const canCharge = booking.status === 'CHECKED_IN' && folio?.status === 'OPEN';
+
+  const searchOpenRooms = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const result = await bookingsApi.availability({
+        checkInDate: editCheckIn,
+        checkOutDate: editCheckOut,
+        guests: Number(editGuests),
+      });
+      const current = booking.room
+        ? [{
+            roomId: booking.roomId,
+            roomNumber: booking.room.roomNumber,
+            type: booking.room.type,
+            nightlyRate: booking.room.basePrice,
+            maxOccupancy: booking.room.maxOccupancy,
+            status: booking.room.status,
+          }]
+        : [];
+      const merged = [...current, ...result.rooms.filter((room) => room.roomId !== booking.roomId)];
+      setOpenRooms(merged);
+    } catch (err) {
+      setError(messageFrom(err, 'Availability could not be checked'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveChanges = async (event: FormEvent) => {
+    event.preventDefault();
+    await run(
+      () => bookingsApi.update(booking.id, {
+        roomId: editRoomId,
+        checkInDate: editCheckIn,
+        checkOutDate: editCheckOut,
+        numberOfGuests: Number(editGuests),
+      }),
+      'Reservation updated',
+    );
+  };
 
   return (
     <div className="page">
@@ -139,7 +192,7 @@ export function ReservationDetail() {
           <div>Check-in<br /><strong>{String(booking.checkInDate).slice(0, 10)}</strong></div>
           <div>Check-out<br /><strong>{String(booking.checkOutDate).slice(0, 10)}</strong></div>
           <div>Room<br /><strong>{booking.room?.roomNumber} · {booking.room?.type}</strong></div>
-          <div>Status<br /><StatusChip value={booking.status} /></div>
+          <div>Status<br /><StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} /></div>
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
           <div className="rounded-xl bg-[#f7f4ee] p-4">Room total<br /><strong>₹{booking.totalAmount}</strong></div>
@@ -158,7 +211,17 @@ export function ReservationDetail() {
             </ul>
           </div>
         )}
+        {booking.status === 'PENDING' && booking.holdExpiresAt && (
+          <p className="mt-4 text-sm text-gray-600">
+            Website hold until {new Date(booking.holdExpiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.
+          </p>
+        )}
         <div className="mt-8 flex flex-wrap gap-3">
+          {canConfirm && (
+            <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => bookingsApi.confirm(booking.id), 'Reservation request confirmed')}>
+              Confirm request
+            </button>
+          )}
           {canCheckIn && (
             <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => bookingsApi.checkIn(booking.id), 'Guest checked in')}>
               Check in guest
@@ -169,7 +232,7 @@ export function ReservationDetail() {
               Check out
             </button>
           )}
-          {canCheckIn && (
+          {(canConfirm || canCheckIn) && (
             <button className="btn" disabled={busy} onClick={() => void run(() => bookingsApi.cancel(booking.id), 'Reservation cancelled')}>
               Cancel stay
             </button>
@@ -182,6 +245,43 @@ export function ReservationDetail() {
           <button className="btn" type="button" onClick={() => setInvoiceOpen(true)}>View bill</button>
         </div>
       </div>
+
+      {canModify && (
+        <form onSubmit={(event) => void saveChanges(event)} className="card mt-6 grid gap-3 md:grid-cols-4">
+          <div className="md:col-span-4">
+            <div className="page-kicker">Change stay</div>
+            <p className="text-sm text-gray-600 mt-1">Dates, party size, and room assignment are re-priced by the server. The folio receives a reprice line when the stay total changes.</p>
+          </div>
+          <div>
+            <label className="label" htmlFor="edit-check-in">Check-in</label>
+            <input id="edit-check-in" className="input" type="date" value={editCheckIn} onChange={(event) => setEditCheckIn(event.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="edit-check-out">Check-out</label>
+            <input id="edit-check-out" className="input" type="date" value={editCheckOut} onChange={(event) => setEditCheckOut(event.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="edit-guests">Guests</label>
+            <input id="edit-guests" className="input" inputMode="numeric" value={editGuests} onChange={(event) => setEditGuests(event.target.value)} />
+          </div>
+          <div className="flex items-end">
+            <button className="btn" type="button" disabled={busy} onClick={() => void searchOpenRooms()}>Search rooms</button>
+          </div>
+          <div className="md:col-span-3">
+            <label className="label" htmlFor="edit-room">Room</label>
+            <select id="edit-room" className="input" value={editRoomId} onChange={(event) => setEditRoomId(event.target.value)}>
+              {(openRooms.length > 0 ? openRooms : [{ roomId: booking.roomId, roomNumber: booking.room?.roomNumber ?? '', type: booking.room?.type ?? '', nightlyRate: '', maxOccupancy: booking.numberOfGuests, status: '' }]).map((room) => (
+                <option key={room.roomId} value={room.roomId}>
+                  {room.roomNumber} {room.type}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex items-end">
+            <button className="btn btn-primary" type="submit" disabled={busy}>Save changes</button>
+          </div>
+        </form>
+      )}
 
       {canPay && (
         <form onSubmit={(event) => void recordPayment(event)} className="card mt-6 grid items-end gap-3 md:grid-cols-4">

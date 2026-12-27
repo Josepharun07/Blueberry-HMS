@@ -8,7 +8,7 @@ It is a trial / coursework system. It is **not** PCI certified and it does not s
 
 | Surface | What runs |
 | --- | --- |
-| API (`apps/api-core`) | Staff sessions, capabilities, rooms, guests, reservations, folio lines, desk payments, public availability and booking, restaurant checks, kitchen tickets, spa appointments, activity seats, stay packages, night audit, purchasing, lock jobs, signed channel webhook, search, insights warehouse, property switching, outbox notifications |
+| API (`apps/api-core`) | Staff sessions, capabilities, rooms, guests, reservations, folio lines, desk payments, public availability, priced quotes, website reservation requests and confirmation lookup, restaurant checks, kitchen tickets, spa appointments, activity seats, stay packages, night audit, purchasing, lock jobs, signed channel webhook, search, insights warehouse, property switching, outbox notifications |
 | Staff admin (`apps/admin-panel`) | Sign-in, dashboard, search, insights, reservations, reservation detail, calendar, rooms, check-in/out, guest directory, payments, notifications, settings/roles, housekeeping, POS floor, kitchen display, spa desk, activities, night audit, purchasing |
 | Guest web (`apps/guest-web`) | Editorial landing, availability search, booking request that creates a reservation |
 
@@ -27,6 +27,17 @@ Insights reads a warehouse of daily snapshots. A refresh projects folio charges,
 - Desk quote / confirm / check-in / check-out rules, including identity required before check-in
 
 This branch adds Redis session revocation, Zod rejection at selected boundaries, folio as the financial spine, property scope on new records, public guest booking, and the missing staff screens.
+
+The stay desk can search open rooms, create a confirmed reservation, change dates or room assignment before check-in, confirm a website request, and cancel a stay. A website request is stored as `PENDING`, holds the room for 24 hours, opens the folio at the quoted stay total, and does not collect a card number. The guest site calls the public stay API; it does not use a staff session.
+
+Public stay calls, all on `/api/v1`:
+
+- `POST /public/availability` — open rooms for dates and party size
+- `POST /public/quotes` — priced stay for one room
+- `POST /public/bookings` — reservation request; send an `Idempotency-Key` UUID
+- `GET /public/bookings/:confirmationNumber` — request status without guest contact details
+
+Staff stay calls need a session. `POST /bookings/availability` searches inventory. `POST /bookings/:id/confirm` turns a pending request into a confirmed stay.
 
 ## Requirements
 
@@ -98,9 +109,10 @@ Passwords are at least 12 characters. They live only in the local or deployment 
 - Capability map for front desk, housekeeping, kitchen, manager, owner
 - Property id stored on users, rooms, guests, bookings, folios, and notifications
 - Desk report, payment list, staff directory, room lists, guest lists, and the public room catalog read only the active property
-- Zod schemas on login, reservation create/quote, and public availability/booking; invalid types are rejected
+- Zod schemas on login, reservation create/quote/update, staff availability, and public availability, quote, booking, and confirmation lookup; invalid types are rejected
+- Guest names, phones, and request notes are stripped of markup and control characters; values that look like card numbers are rejected
 - class-validator remains on other DTOs with implicit conversion turned off
-- Login limited to 5 attempts a minute; public booking limited to 8 a minute
+- Login limited to 5 attempts a minute; public booking limited to 8 a minute; public quote and lookup limited to 20 a minute
 - Helmet headers, explicit CORS origins, parameterized TypeORM queries
 - Integer paise for stay quotes and folio lines; receipts reject values that look like card numbers
 - Folio lines are append-only; payments post as folio lines

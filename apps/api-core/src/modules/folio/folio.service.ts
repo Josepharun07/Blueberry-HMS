@@ -127,6 +127,38 @@ export class FolioService {
     });
   }
 
+  async repriceStay(
+    manager: EntityManager,
+    bookingId: string,
+    previous: { roomPaise: number; discountPaise: number; taxPaise: number },
+    next: { roomPaise: number; discountPaise: number; taxPaise: number },
+  ): Promise<void> {
+    const folio = await manager.findOne(Folio, { where: { bookingId } });
+    if (!folio || folio.status !== FolioStatus.OPEN) {
+      return;
+    }
+    const accommodationDelta = next.roomPaise - next.discountPaise - (previous.roomPaise - previous.discountPaise);
+    const taxDelta = next.taxPaise - previous.taxPaise;
+    if (accommodationDelta !== 0) {
+      await this.append(manager, folio, {
+        kind: FolioLineKind.CHARGE,
+        amountPaise: accommodationDelta,
+        description: 'Stay reprice',
+        sourceType: 'booking',
+        sourceId: bookingId,
+      });
+    }
+    if (taxDelta !== 0) {
+      await this.append(manager, folio, {
+        kind: FolioLineKind.CHARGE,
+        amountPaise: taxDelta,
+        description: 'Room tax reprice',
+        sourceType: 'booking',
+        sourceId: bookingId,
+      });
+    }
+  }
+
   async closeForBooking(manager: EntityManager, bookingId: string): Promise<void> {
     const folio = await manager.findOne(Folio, { where: { bookingId } });
     if (!folio || folio.status === FolioStatus.CLOSED) {

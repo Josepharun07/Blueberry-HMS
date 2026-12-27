@@ -2,22 +2,13 @@ import { Fragment, useEffect, useState } from 'react';
 import { Dialog, Transition } from '@headlessui/react';
 import { apiFetch } from '../../lib/api/http';
 import { bookingsApi } from '../../lib/api/bookings';
-import type { BookingQuote } from '../../types/booking.types';
+import type { BookingQuote, StayOffer } from '../../types/booking.types';
 
 interface GuestOption {
   id: string;
   firstName: string;
   lastName: string;
   phone: string;
-}
-
-interface RoomOption {
-  id: string;
-  roomNumber: string;
-  type: string;
-  basePrice: string;
-  maxOccupancy: number;
-  status: string;
 }
 
 interface CreateBookingModalProps {
@@ -30,7 +21,7 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
   const [guestQuery, setGuestQuery] = useState('');
   const [guests, setGuests] = useState<GuestOption[]>([]);
   const [guestId, setGuestId] = useState('');
-  const [rooms, setRooms] = useState<RoomOption[]>([]);
+  const [rooms, setRooms] = useState<StayOffer[]>([]);
   const [roomId, setRoomId] = useState('');
   const [checkInDate, setCheckInDate] = useState('');
   const [checkOutDate, setCheckOutDate] = useState('');
@@ -38,16 +29,15 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
   const [quote, setQuote] = useState<BookingQuote | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    apiFetch('/api/v1/rooms')
-      .then(async (response) => {
-        if (!response.ok) return;
-        const data = (await response.json()) as RoomOption[];
-        setRooms(data.filter((room) => room.status !== 'OUT_OF_ORDER' && room.status !== 'MAINTENANCE'));
-      })
-      .catch(() => setError('Rooms could not be loaded'));
+    setRooms([]);
+    setRoomId('');
+    setQuote(null);
+    setSearched(false);
+    setError('');
   }, [isOpen]);
 
   const searchGuests = async () => {
@@ -61,6 +51,28 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
       return;
     }
     setGuests((await response.json()) as GuestOption[]);
+  };
+
+  const searchAvailability = async () => {
+    setLoading(true);
+    setError('');
+    setQuote(null);
+    setRoomId('');
+    try {
+      const result = await bookingsApi.availability({
+        checkInDate,
+        checkOutDate,
+        guests: Number(numberOfGuests),
+      });
+      setRooms(result.rooms);
+      setSearched(true);
+    } catch (err) {
+      setRooms([]);
+      setSearched(true);
+      setError(err instanceof Error ? err.message : 'Availability could not be checked');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const payload = () => ({
@@ -108,7 +120,7 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
             <Dialog.Panel className="w-full max-w-lg rounded-lg bg-white p-6 shadow">
               <Dialog.Title className="text-lg font-semibold text-gray-900">New booking</Dialog.Title>
               <p className="mt-1 text-sm text-gray-600">
-                The server sets the rate, tax, and total. This form cannot type a price.
+                Search open rooms for the stay, then let the server set the rate, tax, and total.
               </p>
 
               {error && (
@@ -138,18 +150,6 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
                   )}
                 </div>
 
-                <div>
-                  <label className="label">Room</label>
-                  <select className="input" value={roomId} onChange={(event) => setRoomId(event.target.value)}>
-                    <option value="">Select a room</option>
-                    {rooms.map((room) => (
-                      <option key={room.id} value={room.id}>
-                        {room.roomNumber} {room.type} up to {room.maxOccupancy}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="label">Check in</label>
@@ -166,6 +166,25 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
                   <input className="input" inputMode="numeric" value={numberOfGuests} onChange={(event) => setNumberOfGuests(event.target.value)} />
                 </div>
 
+                <button type="button" className="btn" disabled={loading || !checkInDate || !checkOutDate} onClick={() => void searchAvailability()}>
+                  Search availability
+                </button>
+
+                <div>
+                  <label className="label">Room</label>
+                  <select className="input" value={roomId} onChange={(event) => { setRoomId(event.target.value); setQuote(null); }}>
+                    <option value="">{searched ? 'Select an open room' : 'Search dates first'}</option>
+                    {rooms.map((room) => (
+                      <option key={room.roomId} value={room.roomId}>
+                        {room.roomNumber} {room.type} up to {room.maxOccupancy}
+                      </option>
+                    ))}
+                  </select>
+                  {searched && rooms.length === 0 && (
+                    <p className="mt-2 text-sm text-gray-600">No rooms are open for those dates and party size.</p>
+                  )}
+                </div>
+
                 {quote && (
                   <div className="rounded border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800">
                     <div>{quote.nights} nights at {quote.nightlyRate}</div>
@@ -177,7 +196,7 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
 
               <div className="mt-6 flex justify-end gap-2">
                 <button type="button" className="btn" onClick={onClose}>Close</button>
-                <button type="button" className="btn" disabled={loading} onClick={() => void requestQuote()}>
+                <button type="button" className="btn" disabled={loading || !guestId || !roomId} onClick={() => void requestQuote()}>
                   Quote
                 </button>
                 <button type="button" className="btn btn-primary" disabled={loading || !quote} onClick={() => void createBooking()}>

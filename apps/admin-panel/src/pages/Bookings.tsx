@@ -9,7 +9,7 @@ import { PaymentModal } from '../components/bookings/PaymentModal';
 import { InvoiceModal } from '../components/bookings/InvoiceModal';
 import { CreateBookingModal } from '../components/bookings/CreateBookingModal';
 import { PageSkeleton } from '../components/common/PageSkeleton';
-import { StatusChip } from '../components/common/StatusChip';
+import { StatusChip, bookingStatusLabel } from '../components/common/StatusChip';
 
 export function Bookings() {
   const queryClient = useQueryClient();
@@ -27,6 +27,7 @@ export function Bookings() {
       if (!response.ok) throw new Error('Failed to fetch bookings');
       return response.json() as Promise<Booking[]>;
     },
+    refetchOnMount: 'always',
   });
 
   const checkInMutation = useMutation({
@@ -49,6 +50,18 @@ export function Bookings() {
     },
     onError: (error: Error) => {
       alert(`Check-out failed: ${error.message}`);
+      setActionLoading(null);
+    },
+  });
+
+  const confirmMutation = useMutation({
+    mutationFn: bookingActions.confirm,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['bookings'] });
+      setActionLoading(null);
+    },
+    onError: (error: Error) => {
+      alert(`Confirmation failed: ${error.message}`);
       setActionLoading(null);
     },
   });
@@ -76,6 +89,13 @@ export function Bookings() {
     if (confirm('Check out this guest? This will finalize the booking.')) {
       setActionLoading(id);
       checkOutMutation.mutate(id);
+    }
+  };
+
+  const handleConfirm = (id: string, confirmationNumber: string) => {
+    if (confirm(`Confirm reservation request ${confirmationNumber}?`)) {
+      setActionLoading(id);
+      confirmMutation.mutate(id);
     }
   };
 
@@ -176,7 +196,7 @@ export function Bookings() {
                   <div className="text-xs text-gray-400">{booking.numberOfNights} nights</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <StatusChip value={booking.status} />
+                  <StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <StatusChip value={booking.paymentStatus} />
@@ -209,6 +229,15 @@ export function Bookings() {
                       )}
                     </div>
                     <div className="flex gap-2">
+                      {booking.status === 'PENDING' && (
+                        <button
+                          onClick={() => handleConfirm(booking.id, booking.confirmationNumber)}
+                          disabled={actionLoading === booking.id}
+                          className="text-green-600 hover:text-green-900 disabled:opacity-50"
+                        >
+                          {actionLoading === booking.id ? 'Processing...' : 'Confirm request'}
+                        </button>
+                      )}
                       {booking.status === 'CONFIRMED' && (
                         <button 
                           onClick={() => handleCheckIn(booking.id)}
@@ -227,7 +256,7 @@ export function Bookings() {
                           {actionLoading === booking.id ? 'Processing...' : 'Check Out'}
                         </button>
                       )}
-                      {(booking.status === 'CONFIRMED' || booking.status === 'CHECKED_IN') && (
+                      {(booking.status === 'PENDING' || booking.status === 'CONFIRMED' || booking.status === 'CHECKED_IN') && (
                         <button 
                           onClick={() => handleCancel(booking.id, booking.confirmationNumber)}
                           disabled={actionLoading === booking.id}

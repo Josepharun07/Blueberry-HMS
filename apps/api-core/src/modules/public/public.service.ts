@@ -2,12 +2,17 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { nightsBetween } from '../../common/money/money';
-import { Booking, BookingStatus } from '../bookings/entities/booking.entity';
+import { Booking } from '../bookings/entities/booking.entity';
 import { BookingsService } from '../bookings/bookings.service';
 import { Guest } from '../guests/entities/guest.entity';
 import { Property } from '../property/entities/property.entity';
-import { Room, RoomStatus, RoomType } from '../rooms/entities/room.entity';
+import { Room, RoomType } from '../rooms/entities/room.entity';
 import { UserRole } from '../../common/enums/user-role.enum';
+import {
+  cleanOptionalGuestText,
+  cleanPublicName,
+  cleanPublicPhone,
+} from '../../common/validation/guest-text';
 
 @Injectable()
 export class PublicBookingService {
@@ -61,42 +66,46 @@ export class PublicBookingService {
     }
 
     const property = await this.activeProperty();
-    const rooms = await this.rooms.find({ where: { isActive: true, propertyId: property.id } });
-    const available: Array<{
-      roomId: string;
-      roomNumber: string;
-      type: RoomType;
-      nightlyRate: string;
-      maxOccupancy: number;
-      viewType: string;
-      description: string;
-    }> = [];
-    for (const room of rooms) {
-      if (input.roomType && room.type !== input.roomType) continue;
-      if (room.maxOccupancy < input.guests) continue;
-      if (room.status === RoomStatus.OUT_OF_ORDER || room.status === RoomStatus.MAINTENANCE) continue;
-      const conflict = await this.bookings
-        .createQueryBuilder('booking')
-        .where('booking.roomId = :roomId', { roomId: room.id })
-        .andWhere('booking.status NOT IN (:...closed)', {
-          closed: [BookingStatus.CANCELLED, BookingStatus.NO_SHOW],
-        })
-        .andWhere('booking.checkInDate < :checkOut', { checkOut: input.checkOutDate })
-        .andWhere('booking.checkOutDate > :checkIn', { checkIn: input.checkInDate })
-        .getCount();
-      if (conflict === 0) {
-        available.push({
-          roomId: room.id,
-          roomNumber: room.roomNumber,
-          type: room.type,
-          nightlyRate: room.basePrice,
-          maxOccupancy: room.maxOccupancy,
-          viewType: room.viewType,
-          description: room.description,
-        });
-      }
-    }
-    return { checkInDate: input.checkInDate, checkOutDate: input.checkOutDate, rooms: available };
+    const result = await this.bookingsService.searchAvailability(input, property.id);
+    return {
+      checkInDate: result.checkInDate,
+      checkOutDate: result.checkOutDate,
+      rooms: result.rooms.map((room) => ({
+        roomId: room.roomId,
+        roomNumber: room.roomNumber,
+        type: room.type,
+        nightlyRate: room.nightlyRate,
+        maxOccupancy: room.maxOccupancy,
+        viewType: room.viewType,
+        description: room.description,
+      })),
+    };
+  }
+
+  async quote(input: {
+    roomId: string;
+    checkInDate: string;
+    checkOutDate: string;
+    numberOfGuests: number;
+  }) {
+    const property = await this.activeProperty();
+    const quote = await this.bookingsService.quoteRoom(input, {
+      id: property.id,
+      role: UserRole.FRONT_DESK,
+      propertyId: property.id,
+    });
+    return {
+      roomId: quote.roomId,
+      checkInDate: input.checkInDate,
+      checkOutDate: input.checkOutDate,
+      numberOfGuests: input.numberOfGuests,
+      nights: quote.nights,
+      nightlyRate: quote.nightlyRate,
+      taxAmount: quote.taxAmount,
+      discountAmount: quote.discountAmount,
+      totalAmount: quote.totalAmount,
+      currency: quote.currency,
+    };
   }
 
   async book(
@@ -119,6 +128,7 @@ export class PublicBookingService {
 
     const existing = await this.bookings.findOne({
       where: { publicIdempotencyKey: idempotencyKey },
+      relations: ['room'],
     });
     if (existing) {
       return this.publicReceipt(existing);
@@ -130,16 +140,22 @@ export class PublicBookingService {
       throw new NotFoundException('Room not found');
     }
 
+    const firstName = cleanPublicName(input.firstName);
+    const lastName = cleanPublicName(input.lastName);
+    const phone = cleanPublicPhone(input.phone);
+    const email = input.email.toLowerCase().trim();
+    const specialRequests = cleanOptionalGuestText(input.specialRequests, 1000, 'Special requests');
+
     let guest = await this.guests.findOne({
-      where: { email: input.email.toLowerCase(), propertyId: property.id },
+      where: { email, propertyId: property.id },
     });
     if (!guest) {
       guest = await this.guests.save(
         this.guests.create({
-          firstName: input.firstName,
-          lastName: input.lastName,
-          email: input.email.toLowerCase(),
-          phone: input.phone,
+          firstName,
+          lastName,
+          email,
+          phone,
           propertyId: property.id,
         }),
       );
@@ -153,20 +169,39 @@ export class PublicBookingService {
           checkInDate: input.checkInDate,
           checkOutDate: input.checkOutDate,
           numberOfGuests: input.numberOfGuests,
-          specialRequests: input.specialRequests,
+          specialRequests,
           bookingSource: 'website',
         },
         { id: guest.id, role: UserRole.FRONT_DESK, propertyId: property.id },
-        { publicIdempotencyKey: idempotencyKey },
+        { publicIdempotencyKey: idempotencyKey, holdForDesk: true },
       );
-      return this.publicReceipt(booking);
+      const saved = await this.bookings.findOne({ where: { id: booking.id }, relations: ['room'] });
+      return this.publicReceipt(saved ?? booking);
     } catch (error) {
-      const replay = await this.bookings.findOne({ where: { publicIdempotencyKey: idempotencyKey } });
+      const replay = await this.bookings.findOne({
+        where: { publicIdempotencyKey: idempotencyKey },
+        relations: ['room'],
+      });
       if (replay) {
         return this.publicReceipt(replay);
       }
       throw error;
     }
+  }
+
+  async lookup(confirmationNumber: string) {
+    const property = await this.activeProperty();
+    const booking = await this.bookings.findOne({
+      where: {
+        confirmationNumber: confirmationNumber.trim().toUpperCase(),
+        propertyId: property.id,
+      },
+      relations: ['room'],
+    });
+    if (!booking || booking.bookingSource !== 'website') {
+      throw new NotFoundException('Reservation request not found');
+    }
+    return this.publicReceipt(booking);
   }
 
   private async activeProperty(): Promise<Property> {
@@ -184,10 +219,24 @@ export class PublicBookingService {
     return {
       confirmationNumber: booking.confirmationNumber,
       status: booking.status,
-      checkInDate: booking.checkInDate,
-      checkOutDate: booking.checkOutDate,
+      checkInDate: this.asCalendarDate(booking.checkInDate),
+      checkOutDate: this.asCalendarDate(booking.checkOutDate),
+      numberOfNights: booking.numberOfNights,
+      numberOfGuests: booking.numberOfGuests,
+      roomType: booking.room?.type ?? null,
       totalAmount: booking.totalAmount,
       currency: 'INR',
+      holdExpiresAt: booking.holdExpiresAt,
     };
+  }
+
+  private asCalendarDate(value: Date | string): string {
+    if (typeof value === 'string') {
+      return value.slice(0, 10);
+    }
+    const year = value.getUTCFullYear();
+    const month = String(value.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(value.getUTCDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 }

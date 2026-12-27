@@ -20,10 +20,14 @@ const LABELS: Record<string, string> = {
   PENDING: 'Unpaid',
 };
 
-export function StatusChip({ value }: Readonly<{ value: string }>) {
+export function StatusChip({ value, label }: Readonly<{ value: string; label?: string }>) {
   return (
     <span className={`status-chip ${TONES[value] ?? 'bg-[#eeeae3] text-[#4d5968]'}`}>
-      {LABELS[value] ?? value}
+      {label ?? LABELS[value] ?? value}
     </span>
   );
+}
+
+export function bookingStatusLabel(status: string): string | undefined {
+  return status === 'PENDING' ? 'Request' : undefined;
 }

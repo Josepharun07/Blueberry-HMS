@@ -42,6 +42,9 @@ export class Booking {
   @Column({ name: 'public_idempotency_key', type: 'varchar', length: 64, nullable: true, unique: true })
   publicIdempotencyKey: string | null;
 
+  @Column({ name: 'hold_expires_at', type: 'timestamptz', nullable: true })
+  holdExpiresAt: Date | null;
+
   @ManyToOne(() => Guest, { eager: true })
   @JoinColumn({ name: 'guest_id' })
   guest: Guest;
