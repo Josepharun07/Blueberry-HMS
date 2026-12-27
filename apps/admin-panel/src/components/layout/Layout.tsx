@@ -17,6 +17,7 @@ import {
   Users,
   Utensils,
   Wallet,
+  Globe,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api/http';
@@ -47,6 +48,7 @@ const TITLES: Record<string, string> = {
   '/housekeeping': 'Housekeeping',
   '/night-audit': 'Night audit',
   '/purchasing': 'Purchasing',
+  '/guest-site': 'Guest website',
 };
 
 export function Layout() {
@@ -169,6 +171,7 @@ export function Layout() {
         { name: 'Insights', path: '/insights', icon: LayoutDashboard, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Night audit', path: '/night-audit', icon: Moon, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Purchasing', path: '/purchasing', icon: ShoppingBag, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Guest website', path: '/guest-site', icon: Globe, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Settings', path: '/settings', icon: Settings, show: true },
       ],
     },

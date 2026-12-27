@@ -4,11 +4,20 @@ import { Public } from '../../common/decorators/public.decorator';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
 import { publicAvailabilitySchema, publicBookingSchema } from '../../common/validation/schemas';
 import { PublicBookingService } from './public.service';
+import { SiteService } from '../site/site.service';
 
 @Public()
 @Controller('public')
 export class PublicController {
-  constructor(private readonly publicBooking: PublicBookingService) {}
+  constructor(
+    private readonly publicBooking: PublicBookingService,
+    private readonly site: SiteService,
+  ) {}
+
+  @Get('site')
+  sitePage() {
+    return this.site.readPublished();
+  }
 
   @Get('property')
   property() {

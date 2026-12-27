@@ -32,6 +32,7 @@ import { LocksModule } from './modules/locks/locks.module';
 import { ChannelsModule } from './modules/channels/channels.module';
 import { SearchModule } from './modules/search/search.module';
 import { InsightsModule } from './modules/insights/insights.module';
+import { SiteModule } from './modules/site/site.module';
 
 @Module({
   imports: [
@@ -70,6 +71,7 @@ import { InsightsModule } from './modules/insights/insights.module';
     ChannelsModule,
     SearchModule,
     InsightsModule,
+    SiteModule,
   ],
   controllers: [AppController],
   providers: [
