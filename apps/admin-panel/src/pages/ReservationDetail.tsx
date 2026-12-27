@@ -222,7 +222,7 @@ export function ReservationDetail() {
             <input id="charge-description" className="input" value={chargeDescription} onChange={(event) => setChargeDescription(event.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="charge-amount">Amount in rupees</label>
+            <label className="label" htmlFor="charge-amount">Charge in rupees</label>
             <input id="charge-amount" className="input" inputMode="decimal" value={chargeAmount} onChange={(event) => setChargeAmount(event.target.value)} />
           </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>Post charge</button>
