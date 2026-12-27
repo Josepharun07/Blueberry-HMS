@@ -109,7 +109,7 @@ export function Guests() {
   if (loading) return <PageSkeleton variant="table" label="Loading guests" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <h1 className="mb-6 text-3xl font-bold text-gray-900">Guests</h1>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
 

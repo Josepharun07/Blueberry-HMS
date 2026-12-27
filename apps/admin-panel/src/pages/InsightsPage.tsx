@@ -103,7 +103,7 @@ export function InsightsPage() {
   };
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Insights</div>
       <h1 className="display text-4xl mt-1 mb-2">{data?.propertyName ?? 'Property'} performance</h1>
       <p className="text-sm text-[#5c6b80] mb-6">

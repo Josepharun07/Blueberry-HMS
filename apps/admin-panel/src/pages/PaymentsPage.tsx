@@ -30,7 +30,7 @@ export function PaymentsPage() {
   if (loading) return <PageSkeleton variant="table" label="Loading payments" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Guest services</div>
       <h1 className="display text-4xl mt-2">Payments and invoices</h1>
       <p className="text-gray-600 mt-2">Receipts post to the stay folio. Card numbers are never stored.</p>

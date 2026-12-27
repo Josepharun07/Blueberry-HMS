@@ -55,69 +55,82 @@ export function CheckInOut() {
   if (loading) return <PageSkeleton variant="table" label="Loading arrivals and departures" />;
 
   return (
-    <div className="p-8">
-      <div className="page-kicker">Operations</div>
-      <h1 className="display text-4xl mt-2">Check-in and check-out</h1>
-      <p className="text-gray-600 mt-2">Business date is {businessDate}. Identity must be on the guest record before check-in.</p>
-      {error && <div className="mt-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      <div className="grid grid-cols-2 gap-4 mt-6">
-        <div className="card"><div className="text-sm text-gray-500">Pending check-ins</div><div className="text-3xl mt-2">{arrivals.length}</div></div>
-        <div className="card"><div className="text-sm text-gray-500">Pending check-outs</div><div className="text-3xl mt-2">{departures.length}</div></div>
+    <div className="page">
+      <div className="page-kicker">Today</div>
+      <h1 className="page-title">Check-in and check-out</h1>
+      <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Business date {businessDate}. Identity must be on the guest record before check-in.</p>
+      {error && <div className="banner-error mt-4" role="alert">{error}</div>}
+      <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <div className="card"><div className="text-sm text-[color:var(--ink-soft)]">Waiting to check in</div><div className="mt-1 text-3xl font-semibold">{arrivals.length}</div></div>
+        <div className="card"><div className="text-sm text-[color:var(--ink-soft)]">Waiting to check out</div><div className="mt-1 text-3xl font-semibold">{departures.length}</div></div>
       </div>
-      <div className="card mt-6">
-        <h2 className="text-xl">Arrivals</h2>
-        <table className="w-full mt-4 text-sm">
-          <tbody>
-            {arrivals.map((booking) => (
-              <tr key={booking.id} className="border-t border-[#ece7dc]">
-                <td className="py-3">{booking.guest?.firstName} {booking.guest?.lastName}</td>
-                <td>{booking.confirmationNumber}</td>
-                <td>{booking.room?.roomNumber}</td>
-                <td className="text-right">
-                  <Link className="mr-3 text-[#3d5a80]" to={`/reservations/${booking.id}`}>View</Link>
-                  <button className="btn btn-primary" onClick={() => void act(booking.id, 'check-in')}>Check in</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="card mt-6">
-        <h2 className="text-xl">Still in house</h2>
-        <table className="w-full mt-4 text-sm">
-          <tbody>
-            {inHouse.map((booking) => (
-              <tr key={booking.id} className="border-t border-[#ece7dc]">
-                <td className="py-3">{booking.guest?.firstName} {booking.guest?.lastName}</td>
-                <td>{booking.confirmationNumber}</td>
-                <td>{booking.room?.roomNumber}</td>
-                <td>Departs {String(booking.checkOutDate).slice(0, 10)}</td>
-                <td className="text-right">
-                  <Link className="mr-3 text-[#3d5a80]" to={`/reservations/${booking.id}`}>Open folio</Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <div className="card mt-6">
-        <h2 className="text-xl">Departures</h2>
-        <table className="w-full mt-4 text-sm">
-          <tbody>
-            {departures.map((booking) => (
-              <tr key={booking.id} className="border-t border-[#ece7dc]">
-                <td className="py-3">{booking.guest?.firstName} {booking.guest?.lastName}</td>
-                <td>{booking.confirmationNumber}</td>
-                <td>{booking.room?.roomNumber}</td>
-                <td className="text-right">
-                  <Link className="mr-3 text-[#3d5a80]" to={`/reservations/${booking.id}`}>Settle folio</Link>
-                  <button className="btn btn-primary" onClick={() => void act(booking.id, 'check-out')}>Check out</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <StayList
+        title="Arrivals"
+        empty="No confirmed arrivals are due."
+        rows={arrivals}
+        actionLabel="Check in"
+        onAction={(id) => void act(id, 'check-in')}
+        viewLabel="Open stay"
+      />
+      <StayList
+        title="Departures"
+        empty="No in-house stays are due to leave."
+        rows={departures}
+        actionLabel="Check out"
+        onAction={(id) => void act(id, 'check-out')}
+        viewLabel="Settle folio"
+      />
+      <StayList
+        title="Still in house"
+        empty="No other guests are in house."
+        rows={inHouse}
+        viewLabel="Open folio"
+        note={(booking) => `Departs ${String(booking.checkOutDate).slice(0, 10)}`}
+      />
     </div>
+  );
+}
+
+function StayList({
+  title,
+  empty,
+  rows,
+  viewLabel,
+  actionLabel,
+  onAction,
+  note,
+}: {
+  title: string;
+  empty: string;
+  rows: BookingRow[];
+  viewLabel: string;
+  actionLabel?: string;
+  onAction?: (id: string) => void;
+  note?: (booking: BookingRow) => string;
+}) {
+  return (
+    <section className="card mt-4">
+      <h2 className="text-lg">{title}</h2>
+      {rows.length === 0 && <p className="empty-state px-0">{empty}</p>}
+      <ul className="mt-2 divide-y divide-[color:var(--line)]">
+        {rows.map((booking) => (
+          <li key={booking.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+            <div>
+              <div className="font-medium">{booking.guest?.firstName} {booking.guest?.lastName}</div>
+              <div className="text-sm text-[color:var(--ink-soft)]">
+                {booking.confirmationNumber} · Room {booking.room?.roomNumber}
+                {note ? ` · ${note(booking)}` : ''}
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link className="btn" to={`/reservations/${booking.id}`}>{viewLabel}</Link>
+              {actionLabel && onAction && (
+                <button type="button" className="btn btn-primary" onClick={() => onAction(booking.id)}>{actionLabel}</button>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -72,7 +72,7 @@ export function NightAuditPage() {
   if (loading) return <PageSkeleton variant="list" label="Loading night audit" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Night audit</div>
       <h1 className="display text-4xl mt-1 mb-2">Close the business date</h1>
       <p className="text-sm text-gray-600 mb-6">

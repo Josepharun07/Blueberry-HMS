@@ -58,7 +58,7 @@ export function PropertySettings() {
   if (loading) return <PageSkeleton variant="list" label="Loading property settings" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <h1 className="mb-6 text-3xl font-bold text-gray-900">Property</h1>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
       {saved && <div className="mb-4 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{saved}</div>}

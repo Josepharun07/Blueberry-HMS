@@ -16,7 +16,7 @@ export function Login() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    
+
     logger.info('Login attempt', 'Login');
 
     try {
@@ -34,8 +34,8 @@ export function Login() {
 
       logger.info('Login successful', 'Login');
       navigate('/');
-    } catch (err: any) {
-      const errorMsg = err.message || 'Login failed';
+    } catch (err: unknown) {
+      const errorMsg = err instanceof Error && err.message ? err.message : 'Login failed';
       setError(errorMsg);
       logger.error('Login failed', err, 'Login');
     } finally {
@@ -44,37 +44,37 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
-      <div className="max-w-md w-full card">
-        <div className="text-center mb-8">
-          <div className="w-16 h-16 bg-primary-600 rounded-lg mx-auto flex items-center justify-center mb-4">
-            <span className="text-white font-bold text-2xl">B</span>
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900">Blueberry HMS</h2>
-          <p className="text-gray-600 mt-2">Staff sign in</p>
+    <div className="flex min-h-screen items-center justify-center bg-[color:var(--surface)] px-4">
+      <div className="card w-full max-w-md">
+        <div className="mb-8">
+          <div className="page-kicker">Blueberry Hills</div>
+          <h1 className="page-title mt-2">Staff sign in</h1>
+          <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Use your work email. The stay desk opens on today.</p>
         </div>
 
         {error && (
-          <div className="bg-error-50 border border-error-200 text-error-700 px-4 py-3 rounded mb-4 text-sm">
-            {error}
+          <div className="banner-error mb-4" role="alert">
+            {error === 'Invalid credentials' ? 'That email or password was not accepted.' : error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="label">Email</label>
+            <label className="label" htmlFor="staff-email">Work email</label>
             <input
+              id="staff-email"
               type="email"
               required
+              autoComplete="username"
               className="input"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Work email"
             />
           </div>
           <div>
-            <label className="label">Password</label>
+            <label className="label" htmlFor="staff-password">Password</label>
             <input
+              id="staff-password"
               type="password"
               required
               className="input"
@@ -83,8 +83,8 @@ export function Login() {
               autoComplete="current-password"
             />
           </div>
-          <button type="submit" disabled={loading} className="w-full btn btn-primary py-3">
-            {loading ? 'Signing in...' : 'Sign in'}
+          <button type="submit" disabled={loading} className="btn btn-primary w-full">
+            {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
       </div>

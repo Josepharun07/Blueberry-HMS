@@ -65,7 +65,7 @@ export function ActivitiesPage() {
   if (loading) return <PageSkeleton variant="list" label="Loading activities" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Wellness</div>
       <h1 className="display text-4xl mt-1 mb-6">Activities</h1>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}

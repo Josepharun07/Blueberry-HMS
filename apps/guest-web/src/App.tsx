@@ -23,12 +23,28 @@ function uuid() {
   return crypto.randomUUID();
 }
 
+function kolkataDate(offsetDays: number) {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  const day = Number(parts.find((part) => part.type === 'day')?.value);
+  const date = new Date(Date.UTC(year, month - 1, day + offsetDays));
+  return date.toISOString().slice(0, 10);
+}
+
 export default function App() {
   const [property, setProperty] = useState<PropertyCard | null>(null);
-  const [checkInDate, setCheckInDate] = useState('2026-12-26');
-  const [checkOutDate, setCheckOutDate] = useState('2026-12-28');
+  const [checkInDate, setCheckInDate] = useState(() => kolkataDate(0));
+  const [checkOutDate, setCheckOutDate] = useState(() => kolkataDate(1));
   const [guests, setGuests] = useState(2);
   const [offers, setOffers] = useState<RoomOffer[]>([]);
+  const [searched, setSearched] = useState(false);
   const [selected, setSelected] = useState<RoomOffer | null>(null);
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -56,11 +72,14 @@ export default function App() {
     });
     const data = await response.json();
     if (!response.ok) {
-      setMessage(data.message || 'Availability could not be checked');
+      setMessage(typeof data.message === 'string' ? data.message : 'Availability could not be checked');
+      setOffers([]);
+      setSearched(true);
       return;
     }
     setOffers(data.rooms ?? []);
     setSelected(null);
+    setSearched(true);
   };
 
   const book = async (event: FormEvent) => {
@@ -92,92 +111,135 @@ export default function App() {
     setConfirmation(data.confirmationNumber);
   };
 
+  const step = confirmation ? 3 : selected ? 3 : searched ? 2 : 1;
+
   return (
     <div>
-      <header className="mx-auto max-w-6xl px-6 py-8 flex items-center justify-between">
-        <div className="text-sm tracking-[0.28em] uppercase">Blueberry Hills</div>
-        <a href="#book" className="text-sm">Reserve a stay</a>
+      <a className="absolute left-4 top-[-3rem] z-10 rounded-lg bg-[#1b2430] px-3 py-2 text-white focus:top-4" href="#book">Skip to booking</a>
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--ink-soft)]">Blueberry Hills</div>
+          <div className="text-sm">Munnar</div>
+        </div>
+        <a href="#book" className="rounded-xl bg-[#1b2430] px-4 py-2 text-sm text-white">Reserve a stay</a>
       </header>
 
-      <section className="mx-auto max-w-6xl px-6 grid gap-10 md:grid-cols-2 items-center pb-16">
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-6 pb-14 md:grid-cols-2">
         <div>
-          <h1 className="display text-5xl md:text-6xl leading-tight">Stay where the hills keep the morning quiet.</h1>
-          <p className="mt-6 text-lg text-[#4b5563] max-w-xl">
-            {property?.tagline || 'Blueberry Hills is a working hill resort in Munnar. Search open rooms and send a reservation to the stay desk.'}
+          <h1 className="text-4xl leading-tight md:text-5xl">A quiet stay in the hills.</h1>
+          <p className="mt-5 max-w-xl text-lg text-[color:var(--ink-soft)]">
+            {property?.tagline || 'Choose dates, pick an open room, and send the reservation to the stay desk.'}
           </p>
-          <a href="#book" className="inline-block mt-8 bg-[#1b2430] text-white px-6 py-3 rounded-full">Check dates</a>
+          <a href="#book" className="mt-8 inline-flex rounded-xl bg-[#1b2430] px-5 text-white">Check dates</a>
         </div>
-        <div className="h-[420px] rounded-[2rem] bg-[linear-gradient(160deg,#8aa4b5,#31485c_55%,#1b2430)] relative overflow-hidden">
+        <div className="relative h-[320px] overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#8aa4b5,#31485c_55%,#1b2430)] md:h-[380px]">
           <div className="absolute inset-x-0 bottom-0 p-6 text-white">
-            <div className="text-sm uppercase tracking-[0.2em]">Munnar</div>
-            <div className="display text-3xl mt-2">Tea estate light, after the rain.</div>
+            <div className="text-sm">Munnar</div>
+            <div className="mt-2 text-2xl">Tea estate light, after the rain.</div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 pb-16 grid gap-4 md:grid-cols-3" aria-busy={!property}>
+      <section className="mx-auto grid max-w-6xl gap-4 px-6 pb-14 md:grid-cols-3" aria-busy={!property}>
         {!property && <p className="sr-only">Loading rooms</p>}
         {!property && [1, 2, 3].map((slot) => (
-          <article key={slot} className="bg-white rounded-[1.5rem] p-5 border border-[#e7e1d6]" aria-hidden="true">
-            <div className="h-36 rounded-[1.2rem] bg-[#e7e1d6] mb-4 animate-pulse" />
-            <div className="h-3 w-20 bg-[#e7e1d6] rounded animate-pulse" />
-            <div className="h-7 w-32 bg-[#e7e1d6] rounded mt-3 animate-pulse" />
+          <article key={slot} className="rounded-3xl border border-[color:var(--line)] bg-white p-5" aria-hidden="true">
+            <div className="mb-4 h-28 animate-pulse rounded-2xl bg-[#e7e1d6]" />
+            <div className="h-3 w-20 animate-pulse rounded bg-[#e7e1d6]" />
+            <div className="mt-3 h-7 w-32 animate-pulse rounded bg-[#e7e1d6]" />
           </article>
         ))}
         {(property?.roomTypes ?? []).map((room) => (
-          <article key={room.type} className="bg-white rounded-[1.5rem] p-5 border border-[#e7e1d6]">
-            <div className="h-36 rounded-[1.2rem] bg-[#d9e2ea] mb-4" />
-            <div className="text-xs uppercase tracking-[0.18em] text-[#6b7280]">{room.type}</div>
-            <h2 className="display text-2xl mt-2">From ₹{room.fromRate}</h2>
-            <p className="text-sm text-[#4b5563] mt-2">Up to {room.maxOccupancy} guests · {room.rooms} rooms</p>
+          <article key={room.type} className="rounded-3xl border border-[color:var(--line)] bg-white p-5">
+            <div className="text-xs font-semibold uppercase tracking-[0.12em] text-[color:var(--ink-soft)]">{room.type}</div>
+            <h2 className="mt-2 text-2xl">From ₹{room.fromRate}</h2>
+            <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Up to {room.maxOccupancy} guests · {room.rooms} rooms</p>
           </article>
         ))}
       </section>
 
-      <section id="book" className="bg-white border-t border-[#e7e1d6]">
-        <div className="mx-auto max-w-6xl px-6 py-16 grid gap-10 md:grid-cols-2">
-          <form onSubmit={(event) => void search(event)} className="space-y-4">
-            <h2 className="display text-4xl">Find a room</h2>
-            <label className="block text-sm">
-              Check-in
-              <input className="mt-1 w-full border rounded-xl px-3 py-2" type="date" value={checkInDate} onChange={(event) => setCheckInDate(event.target.value)} />
-            </label>
-            <label className="block text-sm">
-              Check-out
-              <input className="mt-1 w-full border rounded-xl px-3 py-2" type="date" value={checkOutDate} onChange={(event) => setCheckOutDate(event.target.value)} />
-            </label>
-            <label className="block text-sm">
-              Guests
-              <input className="mt-1 w-full border rounded-xl px-3 py-2" type="number" min={1} max={10} value={guests} onChange={(event) => setGuests(Number(event.target.value))} />
-            </label>
-            <button className="bg-[#1b2430] text-white px-5 py-2 rounded-full" type="submit">Search availability</button>
-            <div className="space-y-2">
-              {offers.map((offer) => (
-                <button
-                  type="button"
-                  key={offer.roomId}
-                  onClick={() => setSelected(offer)}
-                  className={`w-full text-left border rounded-2xl px-4 py-3 ${selected?.roomId === offer.roomId ? 'border-[#1b2430]' : 'border-[#e7e1d6]'}`}
-                >
-                  Room {offer.roomNumber} · {offer.type} · ₹{offer.nightlyRate}
-                </button>
-              ))}
-            </div>
-          </form>
+      <section id="book" className="border-t border-[color:var(--line)] bg-white">
+        <div className="mx-auto max-w-6xl px-6 py-14">
+          <ol className="mb-8 flex flex-wrap gap-3 text-sm" aria-label="Booking steps">
+            {['Choose dates', 'Pick a room', 'Your details'].map((label, index) => (
+              <li
+                key={label}
+                className={`rounded-full px-3 py-2 ${step === index + 1 ? 'bg-[#1b2430] text-white' : 'bg-[#f4f1ea] text-[color:var(--ink-soft)]'}`}
+                aria-current={step === index + 1 ? 'step' : undefined}
+              >
+                {index + 1}. {label}
+              </li>
+            ))}
+          </ol>
 
-          <form onSubmit={(event) => void book(event)} className="space-y-4">
-            <h2 className="display text-4xl">Request the stay</h2>
-            <p className="text-sm text-[#4b5563]">The desk prices the room. This form cannot send a rate.</p>
-            <input className="w-full border rounded-xl px-3 py-2" placeholder="First name" value={firstName} onChange={(event) => setFirstName(event.target.value)} required />
-            <input className="w-full border rounded-xl px-3 py-2" placeholder="Last name" value={lastName} onChange={(event) => setLastName(event.target.value)} required />
-            <input className="w-full border rounded-xl px-3 py-2" placeholder="Email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
-            <input className="w-full border rounded-xl px-3 py-2" placeholder="Phone" value={phone} onChange={(event) => setPhone(event.target.value)} required />
-            <button className="bg-[#1b2430] text-white px-5 py-2 rounded-full disabled:opacity-50" type="submit" disabled={!selected}>
-              Create reservation
-            </button>
-            {message && <p className="text-sm text-red-700">{message}</p>}
-            {confirmation && <p className="text-sm">Reservation confirmed: {confirmation}</p>}
-          </form>
+          <div className="grid gap-10 md:grid-cols-2">
+            <form onSubmit={(event) => void search(event)} className="space-y-4">
+              <h2 className="text-3xl">Find a room</h2>
+              <label className="block text-sm font-medium">
+                Check-in
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="date" value={checkInDate} onChange={(event) => setCheckInDate(event.target.value)} />
+              </label>
+              <label className="block text-sm font-medium">
+                Check-out
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="date" value={checkOutDate} onChange={(event) => setCheckOutDate(event.target.value)} />
+              </label>
+              <label className="block text-sm font-medium">
+                Guests
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="number" min={1} max={10} value={guests} onChange={(event) => setGuests(Number(event.target.value))} />
+              </label>
+              <button className="rounded-xl bg-[#1b2430] px-5 text-white" type="submit">Search availability</button>
+              {searched && offers.length === 0 && !message && (
+                <p className="text-sm text-[color:var(--ink-soft)]">No rooms are open for those dates. Try another night.</p>
+              )}
+              <div className="space-y-2" role="listbox" aria-label="Open rooms">
+                {offers.map((offer) => (
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selected?.roomId === offer.roomId}
+                    key={offer.roomId}
+                    onClick={() => setSelected(offer)}
+                    className={`w-full rounded-2xl border px-4 py-3 text-left ${selected?.roomId === offer.roomId ? 'border-[#1b2430] bg-[#f4f1ea]' : 'border-[color:var(--line)]'}`}
+                  >
+                    <span className="font-medium">Room {offer.roomNumber} · {offer.type}</span>
+                    <span className="mt-1 block text-sm text-[color:var(--ink-soft)]">₹{offer.nightlyRate} a night · up to {offer.maxOccupancy} guests</span>
+                  </button>
+                ))}
+              </div>
+            </form>
+
+            <form onSubmit={(event) => void book(event)} className="space-y-4">
+              <h2 className="text-3xl">Your details</h2>
+              <p className="text-sm text-[color:var(--ink-soft)]">
+                {selected ? `Room ${selected.roomNumber} is selected. The desk prices the stay.` : 'Pick a room before sending your details.'}
+              </p>
+              <label className="block text-sm font-medium">
+                First name
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={firstName} onChange={(event) => setFirstName(event.target.value)} required autoComplete="given-name" />
+              </label>
+              <label className="block text-sm font-medium">
+                Last name
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={lastName} onChange={(event) => setLastName(event.target.value)} required autoComplete="family-name" />
+              </label>
+              <label className="block text-sm font-medium">
+                Email
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" type="email" value={email} onChange={(event) => setEmail(event.target.value)} required autoComplete="email" />
+              </label>
+              <label className="block text-sm font-medium">
+                Phone
+                <input className="mt-1 w-full rounded-xl border border-[#d5cdbf] px-3" value={phone} onChange={(event) => setPhone(event.target.value)} required autoComplete="tel" />
+              </label>
+              <button className="rounded-xl bg-[#1b2430] px-5 text-white disabled:opacity-50" type="submit" disabled={!selected}>
+                Request reservation
+              </button>
+              {message && <p className="text-sm text-[#8f2d2d]" role="alert">{message}</p>}
+              {confirmation && (
+                <p className="rounded-xl bg-[#e5f4ec] px-4 py-3 text-sm text-[#1d6a49]" role="status">
+                  Reservation confirmed: {confirmation}. Keep this number for the stay desk.
+                </p>
+              )}
+            </form>
+          </div>
         </div>
       </section>
     </div>
