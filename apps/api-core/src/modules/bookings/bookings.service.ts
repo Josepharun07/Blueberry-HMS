@@ -340,7 +340,8 @@ export class BookingsService {
       }
       const paid = decimalToPaise(booking.paidAmount);
       const total = decimalToPaise(booking.totalAmount);
-      if (paid < total) {
+      const folioDue = await this.folios.openBalancePaise(manager, booking.id);
+      if (paid < total || (folioDue ?? 0) > 0) {
         throw new ConflictException('Balance is still due');
       }
 
@@ -430,6 +431,16 @@ export class BookingsService {
     const payments = [...(booking.payments ?? [])].sort(
       (left, right) => left.createdAt.getTime() - right.createdAt.getTime(),
     );
+    const folio = await this.folios.getByBooking(id, propertyId).catch(() => null);
+    const extraLines = (folio?.lines ?? [])
+      .filter((line) => line.kind === 'CHARGE' && line.sourceType !== 'booking')
+      .map((line) => ({
+        description: line.description,
+        amount: paiseToRupeeString(line.amountPaise),
+      }));
+    if (folio) {
+      balance = folio.balancePaise;
+    }
 
     return {
       confirmationNumber: booking.confirmationNumber,
@@ -451,8 +462,11 @@ export class BookingsService {
         { description: 'Accommodation', amount: paiseToRupeeString(accommodationPaise) },
         { description: 'Discount', amount: booking.discountAmount },
         { description: 'Tax', amount: booking.taxAmount },
+        ...extraLines,
       ],
-      totalAmount: booking.totalAmount,
+      totalAmount: folio
+        ? paiseToRupeeString(decimalToPaise(booking.paidAmount) + Math.max(folio.balancePaise, 0))
+        : booking.totalAmount,
       paidAmount: booking.paidAmount,
       balanceAmount: paiseToRupeeString(balance),
       payments: payments.map((payment) => ({
@@ -626,10 +640,11 @@ export class BookingsService {
   }
 
   private async lockBooking(manager: EntityManager, id: string, propertyId?: string): Promise<Booking> {
-    const booking = await manager.findOne(Booking, {
-      where: { id },
-      lock: { mode: 'pessimistic_write' },
-    });
+    const booking = await manager
+      .createQueryBuilder(Booking, 'booking')
+      .setLock('pessimistic_write', undefined, ['booking'])
+      .where('booking.id = :id', { id })
+      .getOne();
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }

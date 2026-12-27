@@ -133,12 +133,18 @@ export class LedgerService {
     }
 
     const paidPaise = await this.sumPaise(manager, booking.id);
-    const totalPaise = this.totalPaise(booking);
+    const folioDue = await this.folios.openBalancePaise(manager, booking.id);
+    const totalPaise = folioDue == null
+      ? this.totalPaise(booking)
+      : paidPaise + Math.max(folioDue, 0);
     let nextPaid: number;
     try {
       nextPaid = assertReceiptFits(paidPaise, input.receiptPaise, totalPaise);
     } catch (error) {
       throw this.asBadRequest(error);
+    }
+    if (nextPaid > this.totalPaise(booking)) {
+      booking.totalAmount = paiseToRupeeString(nextPaid);
     }
 
     const payment = manager.create(Payment, {
@@ -302,10 +308,11 @@ export class LedgerService {
   }
 
   private async lockBooking(manager: EntityManager, bookingId: string): Promise<Booking> {
-    const booking = await manager.findOne(Booking, {
-      where: { id: bookingId },
-      lock: { mode: 'pessimistic_write' },
-    });
+    const booking = await manager
+      .createQueryBuilder(Booking, 'booking')
+      .setLock('pessimistic_write', undefined, ['booking'])
+      .where('booking.id = :bookingId', { bookingId })
+      .getOne();
     if (!booking) {
       throw new NotFoundException('Booking not found');
     }

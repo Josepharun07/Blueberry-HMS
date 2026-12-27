@@ -58,7 +58,7 @@ export function PaymentsPage() {
               </tr>
             ))}
             {rows.length === 0 && (
-              <tr><td className="py-6 text-gray-500" colSpan={6}>No receipts yet. Record a payment from a reservation.</td></tr>
+              <tr><td className="py-6 text-gray-500" colSpan={6}>No receipts yet. Open a reservation and record the payment there.</td></tr>
             )}
           </tbody>
         </table>
