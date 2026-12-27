@@ -126,7 +126,7 @@ export function ReservationDetail() {
       <div className="page-kicker mt-4">Stay</div>
       <h1 className="page-title">Reservation details</h1>
       {error && <div className="banner-error mt-4" role="alert">{error}</div>}
-      {notice && <div className="banner-ok mt-4" role="status">{notice}</div>}
+      {notice && <output className="banner-ok mt-4 block">{notice}</output>}
       <div className="card mt-6">
         <div className="page-kicker">Guest</div>
         <h2 className="mt-2 text-2xl">{booking.guest?.firstName} {booking.guest?.lastName}</h2>
@@ -189,21 +189,24 @@ export function ReservationDetail() {
             <div className="page-kicker">Payment</div>
             <p className="text-sm text-gray-600 mt-1">Record cash, UPI, or another receipt. Card numbers are never stored.</p>
           </div>
-          <label className="label">Amount in rupees
-            <input className="input mt-2" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
-          </label>
-          <label className="label">Method
-            <select className="input mt-2" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+          <div>
+            <label className="label" htmlFor="payment-amount">Amount in rupees</label>
+            <input id="payment-amount" className="input" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="payment-method">Method</label>
+            <select id="payment-method" className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
               <option value="CASH">Cash</option>
               <option value="UPI">UPI</option>
               <option value="CARD">Card terminal</option>
               <option value="BANK_TRANSFER">Bank transfer</option>
               <option value="CHEQUE">Cheque</option>
             </select>
-          </label>
-          <label className="label">Reference
-            <input className="input mt-2" placeholder="Not a card number" value={reference} onChange={(event) => setReference(event.target.value)} />
-          </label>
+          </div>
+          <div>
+            <label className="label" htmlFor="payment-reference">Reference</label>
+            <input id="payment-reference" className="input" placeholder="Not a card number" value={reference} onChange={(event) => setReference(event.target.value)} />
+          </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>Record payment</button>
         </form>
       )}
@@ -214,12 +217,14 @@ export function ReservationDetail() {
             <div className="page-kicker">Incidental</div>
             <p className="text-sm text-gray-600 mt-1">Post a charge while the guest is in house. Checkout stays blocked until the balance is cleared.</p>
           </div>
-          <label className="label">What was charged
-            <input className="input mt-2" value={chargeDescription} onChange={(event) => setChargeDescription(event.target.value)} />
-          </label>
-          <label className="label">Amount in rupees
-            <input className="input mt-2" inputMode="decimal" value={chargeAmount} onChange={(event) => setChargeAmount(event.target.value)} />
-          </label>
+          <div>
+            <label className="label" htmlFor="charge-description">What was charged</label>
+            <input id="charge-description" className="input" value={chargeDescription} onChange={(event) => setChargeDescription(event.target.value)} />
+          </div>
+          <div>
+            <label className="label" htmlFor="charge-amount">Amount in rupees</label>
+            <input id="charge-amount" className="input" inputMode="decimal" value={chargeAmount} onChange={(event) => setChargeAmount(event.target.value)} />
+          </div>
           <button className="btn btn-primary" type="submit" disabled={busy}>Post charge</button>
         </form>
       )}

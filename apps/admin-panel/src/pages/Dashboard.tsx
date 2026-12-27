@@ -93,7 +93,7 @@ export function Dashboard() {
   );
 }
 
-function Figure({ label, value, emphasis = false, quiet = false }: { label: string; value: string; emphasis?: boolean; quiet?: boolean }) {
+function Figure({ label, value, emphasis = false, quiet = false }: Readonly<{ label: string; value: string; emphasis?: boolean; quiet?: boolean }>) {
   return (
     <div className={`card ${emphasis ? 'border-[color:var(--accent)]' : ''}`}>
       <div className="text-sm text-[color:var(--ink-soft)]">{label}</div>
@@ -102,7 +102,7 @@ function Figure({ label, value, emphasis = false, quiet = false }: { label: stri
   );
 }
 
-function MovementList({ title, empty, rows, action }: { title: string; empty: string; rows: Movement[]; action: string }) {
+function MovementList({ title, empty, rows, action }: Readonly<{ title: string; empty: string; rows: Movement[]; action: string }>) {
   return (
     <section className="card">
       <h2 className="text-lg">{title}</h2>

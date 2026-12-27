@@ -5,12 +5,12 @@ export function PageHeader({
   title,
   description,
   action,
-}: {
+}: Readonly<{
   kicker: string;
   title: string;
   description?: string;
   action?: ReactNode;
-}) {
+}>) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>

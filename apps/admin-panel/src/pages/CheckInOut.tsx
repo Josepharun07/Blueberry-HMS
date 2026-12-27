@@ -99,7 +99,7 @@ function StayList({
   actionLabel,
   onAction,
   note,
-}: {
+}: Readonly<{
   title: string;
   empty: string;
   rows: BookingRow[];
@@ -107,7 +107,7 @@ function StayList({
   actionLabel?: string;
   onAction?: (id: string) => void;
   note?: (booking: BookingRow) => string;
-}) {
+}>) {
   return (
     <section className="card mt-4">
       <h2 className="text-lg">{title}</h2>
