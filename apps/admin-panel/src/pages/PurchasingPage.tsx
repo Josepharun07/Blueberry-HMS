@@ -110,7 +110,7 @@ export function PurchasingPage() {
   if (loading) return <PageSkeleton variant="list" label="Loading purchasing" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Stores</div>
       <h1 className="display text-4xl mt-1 mb-6">Purchasing and par levels</h1>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}

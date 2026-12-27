@@ -52,7 +52,7 @@ export function KdsPage() {
   if (loading) return <PageSkeleton variant="cards" label="Loading kitchen tickets" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Kitchen</div>
       <h1 className="display text-4xl mt-1 mb-6">Ticket board</h1>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}

@@ -34,7 +34,7 @@ export function CalendarPage() {
   const cells = useMemo(() => Array.from({ length: days }, (_, index) => index + 1), [days]);
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="page-kicker">Planning</div>
       <h1 className="display text-4xl mt-2">Reservation calendar</h1>
       <p className="text-gray-600 mt-2">Stays that touch this month at Blueberry Hills.</p>

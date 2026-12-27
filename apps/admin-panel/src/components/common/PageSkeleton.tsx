@@ -6,7 +6,7 @@ interface PageSkeletonProps {
 
 export function PageSkeleton({ variant = 'cards', label = 'Loading', compact = false }: PageSkeletonProps) {
   return (
-    <div className={compact ? '' : 'p-8'} role="status" aria-live="polite" aria-busy="true" aria-label={label}>
+    <div className={compact ? '' : 'page'} role="status" aria-live="polite" aria-busy="true" aria-label={label}>
       {!compact && <div className="skeleton mb-3 h-3 w-24" />}
       {!compact && <div className="skeleton mb-6 h-10 w-64" />}
       {variant === 'cards' && (

@@ -1,5 +1,24 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, Outlet, useNavigate } from 'react-router-dom';
+import {
+  BedDouble,
+  Bell,
+  CalendarDays,
+  ClipboardList,
+  CookingPot,
+  DoorOpen,
+  LayoutDashboard,
+  Menu,
+  Moon,
+  Search,
+  Settings,
+  ShoppingBag,
+  Sparkles,
+  Users,
+  Utensils,
+  Wallet,
+  X,
+} from 'lucide-react';
 import { apiFetch } from '../../lib/api/http';
 import { useAuthStore } from '../../lib/store/authStore';
 import { roleAtLeast } from '../../lib/roles';
@@ -9,12 +28,34 @@ interface PropertyOption {
   name: string;
 }
 
+const TITLES: Record<string, string> = {
+  '/': 'Today',
+  '/search': 'Search',
+  '/insights': 'Insights',
+  '/reservations': 'Reservations',
+  '/rooms': 'Rooms',
+  '/check-in': 'Check-in and check-out',
+  '/calendar': 'Calendar',
+  '/pos': 'Restaurant floor',
+  '/kds': 'Kitchen',
+  '/spa': 'Spa desk',
+  '/activities': 'Activities',
+  '/guests': 'Guests',
+  '/payments': 'Payments',
+  '/notifications': 'Notifications',
+  '/settings': 'Settings',
+  '/housekeeping': 'Housekeeping',
+  '/night-audit': 'Night audit',
+  '/purchasing': 'Purchasing',
+};
+
 export function Layout() {
   const location = useLocation();
   const { user, clearSession, setSession } = useAuthStore();
   const navigate = useNavigate();
   const [properties, setProperties] = useState<PropertyOption[]>([]);
   const [propertyId, setPropertyId] = useState(user?.propertyId ?? '');
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (user) {
@@ -55,6 +96,19 @@ export function Layout() {
     };
   }, [user?.canSwitchProperty]);
 
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
+
+  const pageTitle = useMemo(() => {
+    if (location.pathname.startsWith('/reservations/')) return 'Reservation';
+    return TITLES[location.pathname] ?? 'Stay desk';
+  }, [location.pathname]);
+
+  useEffect(() => {
+    document.title = `${pageTitle} · Blueberry Hills`;
+  }, [pageTitle]);
+
   const switchProperty = async (nextPropertyId: string) => {
     const response = await apiFetch('/api/v1/auth/property', {
       method: 'POST',
@@ -76,51 +130,46 @@ export function Layout() {
 
   const groups = [
     {
-      label: 'Overview',
+      label: 'Today',
       items: [
-        { name: 'Dashboard', path: '/', show: true },
-        { name: 'Search', path: '/search', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-        { name: 'Insights', path: '/insights', show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Today', path: '/', icon: LayoutDashboard, show: true },
+        { name: 'Check-in and check-out', path: '/check-in', icon: DoorOpen, show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Search', path: '/search', icon: Search, show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Housekeeping', path: '/housekeeping', icon: Sparkles, show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
       ],
     },
     {
-      label: 'Reservation management',
+      label: 'Stays',
       items: [
-        { name: 'Reservations', path: '/reservations', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-        { name: 'Room management', path: '/rooms', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
-        { name: 'Check-in / check-out', path: '/check-in', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-        { name: 'Calendar', path: '/calendar', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Reservations', path: '/reservations', icon: ClipboardList, show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Calendar', path: '/calendar', icon: CalendarDays, show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Rooms', path: '/rooms', icon: BedDouble, show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
       ],
     },
     {
-      label: 'Restaurant',
+      label: 'Guests',
       items: [
-        { name: 'POS floor', path: '/pos', show: roleAtLeast(user?.role, 'MANAGER') },
-        { name: 'Kitchen display', path: '/kds', show: user?.role === 'KITCHEN' || roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Guest directory', path: '/guests', icon: Users, show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Payments and invoices', path: '/payments', icon: Wallet, show: roleAtLeast(user?.role, 'FRONT_DESK') },
       ],
     },
     {
-      label: 'Wellness',
+      label: 'Dining and wellness',
       items: [
-        { name: 'Spa desk', path: '/spa', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-        { name: 'Activities', path: '/activities', show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Restaurant floor', path: '/pos', icon: Utensils, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Kitchen', path: '/kds', icon: CookingPot, show: user?.role === 'KITCHEN' || roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Spa desk', path: '/spa', icon: Sparkles, show: roleAtLeast(user?.role, 'FRONT_DESK') },
+        { name: 'Activities', path: '/activities', icon: CalendarDays, show: roleAtLeast(user?.role, 'FRONT_DESK') },
       ],
     },
     {
-      label: 'Guest services',
+      label: 'Property',
       items: [
-        { name: 'Guest directory', path: '/guests', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-        { name: 'Payments & invoices', path: '/payments', show: roleAtLeast(user?.role, 'FRONT_DESK') },
-      ],
-    },
-    {
-      label: 'System',
-      items: [
-        { name: 'Notifications', path: '/notifications', show: true },
-        { name: 'Settings', path: '/settings', show: true },
-        { name: 'Housekeeping', path: '/housekeeping', show: roleAtLeast(user?.role, 'HOUSEKEEPING') },
-        { name: 'Night audit', path: '/night-audit', show: roleAtLeast(user?.role, 'MANAGER') },
-        { name: 'Purchasing', path: '/purchasing', show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Notifications', path: '/notifications', icon: Bell, show: true },
+        { name: 'Insights', path: '/insights', icon: LayoutDashboard, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Night audit', path: '/night-audit', icon: Moon, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Purchasing', path: '/purchasing', icon: ShoppingBag, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Settings', path: '/settings', icon: Settings, show: true },
       ],
     },
   ];
@@ -130,58 +179,121 @@ export function Layout() {
     return location.pathname === path || location.pathname.startsWith(`${path}/`);
   };
 
-  return (
-    <div className="min-h-screen bg-[#f4f1ea] flex">
-      <aside className="w-72 bg-[#172033] text-white flex flex-col">
-        <div className="px-6 py-7 border-b border-white/10">
-          <div className="text-xs tracking-[0.25em] uppercase text-[#c9d4e5]">Blueberry Hills</div>
-          <div className="display text-2xl mt-2">Stay desk</div>
-          {properties.length > 1 && (
-            <label className="mt-4 block text-xs text-[#c9d4e5]">
-              Property
-              <select
-                className="mt-1 w-full rounded-lg bg-[#243044] px-2 py-2 text-sm text-white"
-                value={propertyId}
-                onChange={(event) => void switchProperty(event.target.value)}
-              >
-                {properties.map((property) => (
-                  <option key={property.id} value={property.id}>{property.name}</option>
-                ))}
-              </select>
-            </label>
-          )}
-        </div>
-        <nav className="flex-1 px-4 py-6 space-y-6 overflow-auto">
-          {groups.map((group) => (
+  const nav = (
+    <>
+      <div className="border-b border-white/10 px-5 py-5">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c9d4e5]">Blueberry Hills</div>
+        <div className="mt-1 text-lg font-semibold">Stay desk</div>
+        {properties.length > 1 && (
+          <label className="mt-4 block text-xs text-[#c9d4e5]">
+            Property
+            <select
+              className="mt-1 w-full rounded-xl bg-[#243044] px-3 text-sm text-white"
+              value={propertyId}
+              onChange={(event) => void switchProperty(event.target.value)}
+            >
+              {properties.map((property) => (
+                <option key={property.id} value={property.id}>{property.name}</option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      <nav className="flex-1 space-y-5 overflow-auto px-3 py-4" aria-label="Stay desk">
+        {groups.map((group) => {
+          const items = group.items.filter((item) => item.show);
+          if (items.length === 0) return null;
+          return (
             <div key={group.label}>
-              <div className="px-3 mb-2 text-[11px] uppercase tracking-[0.18em] text-[#93a4bb]">{group.label}</div>
+              <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#93a4bb]">{group.label}</div>
               <div className="space-y-1">
-                {group.items.filter((item) => item.show).map((item) => (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    className={`block px-3 py-2 rounded-xl text-sm ${
-                      isActive(item.path) ? 'bg-white text-[#172033]' : 'text-[#d5deea] hover:bg-white/10'
-                    }`}
-                  >
-                    {item.name}
-                  </Link>
-                ))}
+                {items.map((item) => {
+                  const Icon = item.icon;
+                  const active = isActive(item.path);
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      aria-current={active ? 'page' : undefined}
+                      className={`flex items-center gap-3 rounded-xl px-3 text-sm ${
+                        active ? 'bg-white text-[#172033]' : 'text-[#d5deea] hover:bg-white/10'
+                      }`}
+                    >
+                      <Icon size={18} aria-hidden="true" />
+                      <span>{item.name}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </div>
-          ))}
-        </nav>
-        <div className="p-4 border-t border-white/10">
-          <div className="text-sm">{user?.firstName} {user?.lastName}</div>
-          <div className="text-xs text-[#93a4bb] mb-3">{user?.role}</div>
-          <button onClick={() => void logout()} className="text-sm text-[#d5deea] hover:text-white">
-            Sign out
-          </button>
+          );
+        })}
+      </nav>
+      <div className="border-t border-white/10 p-4">
+        <div className="text-sm">{user?.firstName} {user?.lastName}</div>
+        <div className="mb-3 text-xs text-[#93a4bb]">{user?.role?.replaceAll('_', ' ')}</div>
+        <button type="button" onClick={() => void logout()} className="text-sm text-[#d5deea] hover:text-white">
+          Sign out
+        </button>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[color:var(--surface)] md:flex">
+      <a className="skip-link" href="#main">Skip to content</a>
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-[color:var(--line)] bg-white/95 px-4 md:hidden">
+        <button
+          type="button"
+          className="btn px-3"
+          aria-expanded={menuOpen}
+          aria-controls="stay-nav"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+          <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
+        </button>
+        <div className="min-w-0">
+          <div className="truncate text-sm font-semibold">{pageTitle}</div>
+          <div className="truncate text-xs text-[color:var(--ink-soft)]">Blueberry Hills</div>
         </div>
+      </header>
+
+      {menuOpen && (
+        <button
+          type="button"
+          className="fixed inset-0 z-30 bg-black/30 md:hidden"
+          aria-label="Close menu"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      <aside
+        id="stay-nav"
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-[#172033] text-white transition-transform md:static md:translate-x-0 ${
+          menuOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        {nav}
       </aside>
-      <main className="flex-1 overflow-auto">
-        <Outlet />
-      </main>
+
+      <div className="min-w-0 flex-1">
+        <div className="hidden items-center justify-between border-b border-[color:var(--line)] bg-white px-6 py-3 md:flex">
+          <div>
+            <div className="text-xs text-[color:var(--ink-soft)]">You are here</div>
+            <div className="text-sm font-semibold">{pageTitle}</div>
+          </div>
+          {roleAtLeast(user?.role, 'FRONT_DESK') && (
+            <Link to="/search" className="btn">
+              <Search size={16} className="mr-2" aria-hidden="true" />
+              Find a guest or stay
+            </Link>
+          )}
+        </div>
+        <main id="main" tabIndex={-1} className="overflow-auto">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }

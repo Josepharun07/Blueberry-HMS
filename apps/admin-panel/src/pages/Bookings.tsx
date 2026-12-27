@@ -9,6 +9,7 @@ import { PaymentModal } from '../components/bookings/PaymentModal';
 import { InvoiceModal } from '../components/bookings/InvoiceModal';
 import { CreateBookingModal } from '../components/bookings/CreateBookingModal';
 import { PageSkeleton } from '../components/common/PageSkeleton';
+import { StatusChip } from '../components/common/StatusChip';
 
 export function Bookings() {
   const queryClient = useQueryClient();
@@ -94,53 +95,35 @@ export function Bookings() {
     queryClient.invalidateQueries({ queryKey: ['bookings'] });
   };
 
-  const getStatusBadge = (status: string) => {
-    const colors = {
-      CONFIRMED: 'bg-blue-100 text-blue-800',
-      CHECKED_IN: 'bg-green-100 text-green-800',
-      CHECKED_OUT: 'bg-gray-100 text-gray-800',
-      CANCELLED: 'bg-red-100 text-red-800',
-    };
-    return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
-  };
-
-  const getPaymentBadge = (status: string) => {
-    const colors = {
-      PAID: 'bg-green-100 text-green-800',
-      PARTIAL: 'bg-yellow-100 text-yellow-800',
-      PENDING: 'bg-red-100 text-red-800',
-    };
-    return colors[status as keyof typeof colors] || 'bg-gray-100 text-gray-800';
-  };
-
   if (isLoading) {
     return <PageSkeleton variant="list" label="Loading reservations" />;
   }
 
   if (error) {
     return (
-      <div className="p-8">
-        <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded">
-          Error loading bookings: {(error as Error).message}
+      <div className="page">
+        <div className="banner-error" role="alert">
+          Reservations could not be loaded. {(error as Error).message}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="flex justify-between items-center mb-6">
         <div>
           <div className="page-kicker">Reservation management</div>
-          <h1 className="display text-4xl text-gray-900">Reservations</h1>
+          <h1 className="page-title">Reservations</h1>
+          <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Open a stay to settle the folio. The list is for finding the guest.</p>
         </div>
         <button className="btn btn-primary" onClick={() => setIsCreateOpen(true)}>
-          + New Booking
+          New reservation
         </button>
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
+      <div className="card overflow-x-auto p-0">
+        <table className="min-w-full divide-y divide-[color:var(--line)]">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -193,14 +176,10 @@ export function Bookings() {
                   <div className="text-xs text-gray-400">{booking.numberOfNights} nights</div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(booking.status)}`}>
-                    {booking.status}
-                  </span>
+                  <StatusChip value={booking.status} />
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${getPaymentBadge(booking.paymentStatus)}`}>
-                    {booking.paymentStatus}
-                  </span>
+                  <StatusChip value={booking.paymentStatus} />
                   <div className="text-xs text-gray-500 mt-1">
                     ₹{booking.paidAmount} / ₹{booking.totalAmount}
                   </div>
@@ -267,9 +246,7 @@ export function Bookings() {
       </div>
 
       {bookings?.length === 0 && (
-        <div className="text-center py-12 text-gray-500">
-          No bookings found. Create your first booking to get started.
-        </div>
+        <div className="empty-state">No reservations yet. Create one when a guest asks for a room.</div>
       )}
 
       <BookingDetailsModal

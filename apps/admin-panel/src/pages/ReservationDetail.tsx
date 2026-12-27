@@ -4,6 +4,7 @@ import { apiFetch } from '../lib/api/http';
 import { bookingsApi } from '../lib/api/bookings';
 import { InvoiceModal } from '../components/bookings/InvoiceModal';
 import { PageSkeleton } from '../components/common/PageSkeleton';
+import { StatusChip } from '../components/common/StatusChip';
 import type { Booking } from '../types/booking.types';
 
 interface FolioView {
@@ -110,7 +111,7 @@ export function ReservationDetail() {
   };
 
   if (!booking) {
-    if (error) return <div className="p-8">{error}</div>;
+    if (error) return <div className="page"><div className="banner-error" role="alert">{error}</div></div>;
     return <PageSkeleton variant="list" label="Loading reservation" />;
   }
 
@@ -120,14 +121,15 @@ export function ReservationDetail() {
   const canCharge = booking.status === 'CHECKED_IN' && folio?.status === 'OPEN';
 
   return (
-    <div className="p-8">
-      <Link to="/reservations" className="text-sm text-[#3d5a80]">Back to reservations</Link>
-      <h1 className="display text-4xl mt-3">Reservation details</h1>
-      {error && <div className="mt-4 text-sm text-red-700">{error}</div>}
-      {notice && <div className="mt-4 text-sm text-emerald-800">{notice}</div>}
+    <div className="page">
+      <Link to="/reservations" className="text-sm text-[color:var(--accent)]">Back to reservations</Link>
+      <div className="page-kicker mt-4">Stay</div>
+      <h1 className="page-title">Reservation details</h1>
+      {error && <div className="banner-error mt-4" role="alert">{error}</div>}
+      {notice && <div className="banner-ok mt-4" role="status">{notice}</div>}
       <div className="card mt-6">
-        <div className="page-kicker">Guest profile</div>
-        <h2 className="text-2xl mt-2">{booking.guest?.firstName} {booking.guest?.lastName}</h2>
+        <div className="page-kicker">Guest</div>
+        <h2 className="mt-2 text-2xl">{booking.guest?.firstName} {booking.guest?.lastName}</h2>
         <div className="mt-3 grid grid-cols-3 gap-4 text-sm text-gray-600">
           <div>Email<br /><span className="text-gray-900">{booking.guest?.email}</span></div>
           <div>Phone<br /><span className="text-gray-900">{booking.guest?.phone}</span></div>
@@ -137,12 +139,14 @@ export function ReservationDetail() {
           <div>Check-in<br /><strong>{String(booking.checkInDate).slice(0, 10)}</strong></div>
           <div>Check-out<br /><strong>{String(booking.checkOutDate).slice(0, 10)}</strong></div>
           <div>Room<br /><strong>{booking.room?.roomNumber} · {booking.room?.type}</strong></div>
-          <div>Status<br /><strong>{booking.status}</strong></div>
+          <div>Status<br /><StatusChip value={booking.status} /></div>
         </div>
-        <div className="mt-8 grid grid-cols-3 gap-4">
-          <div className="rounded-2xl bg-[#f7f4ee] p-4">Room total<br /><strong>₹{booking.totalAmount}</strong></div>
-          <div className="rounded-2xl bg-[#f7f4ee] p-4">Paid<br /><strong>₹{booking.paidAmount}</strong></div>
-          <div className="rounded-2xl bg-[#f7f4ee] p-4">Folio due<br /><strong>{folio ? `₹${rupees(folio.balancePaise)}` : booking.paymentStatus}</strong></div>
+        <div className="mt-8 grid gap-3 sm:grid-cols-3">
+          <div className="rounded-xl bg-[#f7f4ee] p-4">Room total<br /><strong>₹{booking.totalAmount}</strong></div>
+          <div className="rounded-xl bg-[#f7f4ee] p-4">Paid<br /><strong>₹{booking.paidAmount}</strong></div>
+          <div className={`rounded-xl p-4 ${(folio?.balancePaise ?? 0) > 0 ? 'bg-[#f8efd8]' : 'bg-[#f7f4ee]'}`}>
+            Folio due<br /><strong>{folio ? `₹${rupees(folio.balancePaise)}` : booking.paymentStatus}</strong>
+          </div>
         </div>
         {folio && (
           <div className="mt-6">
@@ -180,32 +184,42 @@ export function ReservationDetail() {
       </div>
 
       {canPay && (
-        <form onSubmit={(event) => void recordPayment(event)} className="card mt-6 grid gap-3 md:grid-cols-4">
+        <form onSubmit={(event) => void recordPayment(event)} className="card mt-6 grid items-end gap-3 md:grid-cols-4">
           <div className="md:col-span-4">
             <div className="page-kicker">Payment</div>
             <p className="text-sm text-gray-600 mt-1">Record cash, UPI, or another receipt. Card numbers are never stored.</p>
           </div>
-          <input className="input" inputMode="decimal" placeholder="Amount in rupees" value={amount} onChange={(event) => setAmount(event.target.value)} />
-          <select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-            <option value="CASH">Cash</option>
-            <option value="UPI">UPI</option>
-            <option value="CARD">Card terminal</option>
-            <option value="BANK_TRANSFER">Bank transfer</option>
-            <option value="CHEQUE">Cheque</option>
-          </select>
-          <input className="input" placeholder="Reference, not a card number" value={reference} onChange={(event) => setReference(event.target.value)} />
+          <label className="label">Amount in rupees
+            <input className="input mt-2" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
+          </label>
+          <label className="label">Method
+            <select className="input mt-2" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
+              <option value="CASH">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="CARD">Card terminal</option>
+              <option value="BANK_TRANSFER">Bank transfer</option>
+              <option value="CHEQUE">Cheque</option>
+            </select>
+          </label>
+          <label className="label">Reference
+            <input className="input mt-2" placeholder="Not a card number" value={reference} onChange={(event) => setReference(event.target.value)} />
+          </label>
           <button className="btn btn-primary" type="submit" disabled={busy}>Record payment</button>
         </form>
       )}
 
       {canCharge && (
-        <form onSubmit={(event) => void postCharge(event)} className="card mt-6 grid gap-3 md:grid-cols-3">
+        <form onSubmit={(event) => void postCharge(event)} className="card mt-6 grid items-end gap-3 md:grid-cols-3">
           <div className="md:col-span-3">
             <div className="page-kicker">Incidental</div>
             <p className="text-sm text-gray-600 mt-1">Post a charge while the guest is in house. Checkout stays blocked until the balance is cleared.</p>
           </div>
-          <input className="input" placeholder="What was charged" value={chargeDescription} onChange={(event) => setChargeDescription(event.target.value)} />
-          <input className="input" inputMode="decimal" placeholder="Amount in rupees" value={chargeAmount} onChange={(event) => setChargeAmount(event.target.value)} />
+          <label className="label">What was charged
+            <input className="input mt-2" value={chargeDescription} onChange={(event) => setChargeDescription(event.target.value)} />
+          </label>
+          <label className="label">Amount in rupees
+            <input className="input mt-2" inputMode="decimal" value={chargeAmount} onChange={(event) => setChargeAmount(event.target.value)} />
+          </label>
           <button className="btn btn-primary" type="submit" disabled={busy}>Post charge</button>
         </form>
       )}

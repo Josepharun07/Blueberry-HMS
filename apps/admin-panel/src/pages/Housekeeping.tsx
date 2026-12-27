@@ -52,7 +52,7 @@ export function Housekeeping() {
   if (loading) return <PageSkeleton variant="list" label="Loading housekeeping" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <h1 className="mb-2 text-3xl font-bold text-gray-900">Housekeeping</h1>
       <p className="mb-6 text-sm text-gray-600">Occupied rooms are released only by checkout.</p>
       {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}

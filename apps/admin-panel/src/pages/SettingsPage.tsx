@@ -33,7 +33,7 @@ export function SettingsPage() {
   }, [user?.role]);
 
   return (
-    <div className="p-8 space-y-6">
+    <div className="page space-y-6">
       <div>
         <div className="page-kicker">Control</div>
         <h1 className="display text-4xl mt-2">Settings</h1>

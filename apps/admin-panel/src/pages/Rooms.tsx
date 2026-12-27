@@ -87,7 +87,7 @@ export function Rooms() {
   }
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Rooms</h1>
         <button className="btn btn-primary">+ Add Room</button>

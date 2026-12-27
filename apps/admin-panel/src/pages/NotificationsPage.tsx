@@ -30,7 +30,7 @@ export function NotificationsPage() {
   if (loading) return <PageSkeleton variant="list" label="Loading notifications" />;
 
   return (
-    <div className="p-8">
+    <div className="page">
       <div className="flex items-end justify-between">
         <div>
           <div className="page-kicker">System</div>

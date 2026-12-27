@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
 import { useAuthStore } from '../lib/store/authStore';
 import { roleAtLeast } from '../lib/roles';
 import { PageSkeleton } from '../components/common/PageSkeleton';
+import { PageHeader } from '../components/common/PageHeader';
 
 interface Movement {
   bookingId: string;
@@ -26,7 +28,6 @@ interface DeskReport {
 }
 
 export function Dashboard() {
-  const clearSession = useAuthStore((s) => s.clearSession);
   const user = useAuthStore((s) => s.user);
   const [report, setReport] = useState<DeskReport | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,46 +51,41 @@ export function Dashboard() {
       .finally(() => setLoading(false));
   }, [user?.role]);
 
-  return (
-    <div className="p-8">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <div className="page-kicker">Overview</div>
-          <h1 className="display text-4xl text-gray-900 mt-1">Good day, {user?.firstName}</h1>
-          <p className="text-sm text-gray-600 mt-1">{report ? report.date : 'Today'} at Blueberry Hills</p>
-        </div>
-        <button
-          className="btn"
-          onClick={() => {
-            void apiFetch('/api/v1/auth/logout', { method: 'POST' }).finally(clearSession);
-          }}
-        >
-          Log out
-        </button>
-      </div>
+  const canDesk = roleAtLeast(user?.role, 'FRONT_DESK');
 
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {user && !roleAtLeast(user.role, 'FRONT_DESK') && (
-        <p className="text-sm text-gray-600">Room status is on the housekeeping board.</p>
+  return (
+    <div className="page">
+      <PageHeader
+        kicker="Today"
+        title={`Good day, ${user?.firstName ?? 'there'}`}
+        description={report ? `${report.date} at Blueberry Hills. Start with arrivals, then departures.` : 'The desk day at Blueberry Hills.'}
+        action={canDesk ? <Link className="btn btn-primary" to="/check-in">Open check-in</Link> : undefined}
+      />
+
+      {error && <div className="banner-error mb-4" role="alert">{error}</div>}
+      {user && !canDesk && (
+        <p className="text-sm text-[color:var(--ink-soft)]">Room status is on the housekeeping board.</p>
       )}
 
-      {loading && roleAtLeast(user?.role, 'FRONT_DESK') && (
+      {loading && canDesk && (
         <PageSkeleton variant="cards" label="Loading the desk report" compact />
       )}
       {report && (
         <>
-          <div className="mb-8 grid gap-4 md:grid-cols-4">
-            <Figure label="Arrivals due" value={String(report.arrivalsDue)} />
-            <Figure label="Departures due" value={String(report.departuresDue)} />
+          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Figure label="Arrivals due" value={String(report.arrivalsDue)} emphasis />
+            <Figure label="Departures due" value={String(report.departuresDue)} emphasis />
             <Figure label="In house" value={String(report.inHouse)} />
             <Figure label="Received today" value={`₹${report.receivedToday}`} />
-            <Figure label="Occupied" value={`${report.occupiedRooms} / ${report.sellableRooms}`} />
-            <Figure label="Occupancy" value={`${report.occupancyPercent}%`} />
-            <Figure label="Cleaning" value={String(report.cleaningRooms)} />
           </div>
-          <div className="grid gap-6 md:grid-cols-2">
-            <MovementList title="Arrivals" rows={report.arrivals} />
-            <MovementList title="Departures" rows={report.departures} />
+          <div className="mb-8 grid gap-3 sm:grid-cols-3">
+            <Figure label="Occupied" value={`${report.occupiedRooms} / ${report.sellableRooms}`} quiet />
+            <Figure label="Occupancy" value={`${report.occupancyPercent}%`} quiet />
+            <Figure label="Rooms to clean" value={String(report.cleaningRooms)} quiet />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <MovementList title="Arrivals" empty="No arrivals are waiting." rows={report.arrivals} action="Check in" />
+            <MovementList title="Departures" empty="No departures are waiting." rows={report.departures} action="Settle folio" />
           </div>
         </>
       )}
@@ -97,27 +93,33 @@ export function Dashboard() {
   );
 }
 
-function Figure({ label, value }: { label: string; value: string }) {
+function Figure({ label, value, emphasis = false, quiet = false }: { label: string; value: string; emphasis?: boolean; quiet?: boolean }) {
   return (
-    <div className="rounded-lg bg-white p-4 shadow">
-      <div className="text-sm text-gray-500">{label}</div>
-      <div className="mt-1 text-2xl font-semibold text-gray-900">{value}</div>
+    <div className={`card ${emphasis ? 'border-[color:var(--accent)]' : ''}`}>
+      <div className="text-sm text-[color:var(--ink-soft)]">{label}</div>
+      <div className={`mt-1 font-semibold ${quiet ? 'text-xl' : 'text-3xl'}`}>{value}</div>
     </div>
   );
 }
 
-function MovementList({ title, rows }: { title: string; rows: Movement[] }) {
+function MovementList({ title, empty, rows, action }: { title: string; empty: string; rows: Movement[]; action: string }) {
   return (
-    <div className="rounded-lg bg-white p-4 shadow">
-      <h2 className="mb-3 text-lg font-semibold text-gray-900">{title}</h2>
-      {rows.length === 0 && <p className="text-sm text-gray-500">None</p>}
-      <ul className="space-y-2">
+    <section className="card">
+      <h2 className="text-lg">{title}</h2>
+      {rows.length === 0 && <p className="empty-state px-0">{empty}</p>}
+      <ul className="mt-3 divide-y divide-[color:var(--line)]">
         {rows.map((row) => (
-          <li key={row.bookingId} className="text-sm text-gray-800">
-            Room {row.roomNumber} · {row.guestName} · {row.confirmationNumber}
+          <li key={row.bookingId}>
+            <Link to={`/reservations/${row.bookingId}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:underline">
+              <span>
+                <span className="font-medium">{row.guestName}</span>
+                <span className="mt-0.5 block text-[color:var(--ink-soft)]">Room {row.roomNumber} · {row.confirmationNumber}</span>
+              </span>
+              <span className="text-[color:var(--accent)]">{action}</span>
+            </Link>
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
