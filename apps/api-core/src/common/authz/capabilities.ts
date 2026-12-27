@@ -35,6 +35,7 @@ export const CAPABILITIES = [
   'insights.refresh',
   'insights.export',
   'property.switch',
+  'site.manage',
 ] as const;
 
 export type Capability = (typeof CAPABILITIES)[number];
@@ -74,6 +75,7 @@ const ROLE_CAPABILITIES: Record<UserRole, readonly Capability[]> = {
     'search.read',
     'insights.read',
     'insights.refresh',
+    'site.manage',
   ],
   [UserRole.FRONT_DESK]: [
     'reservation.read',

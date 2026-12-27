@@ -64,6 +64,36 @@ export const incidentalChargeSchema = z
   })
   .strict();
 
+const siteText = (max: number) => z.string().trim().min(1).max(max);
+const siteImage = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => value === '' || /^https:\/\/[^\s]+$/.test(value), 'Image address must be an https URL');
+
+export const siteContentSchema = z
+  .object({
+    heroTitle: siteText(120),
+    heroBody: siteText(600),
+    heroImageUrl: siteImage,
+    aboutTitle: siteText(120),
+    aboutBody: siteText(1200),
+    contactEmail: z.string().trim().email().max(120),
+    contactPhone: z.string().trim().max(30),
+    roomsIntro: siteText(400),
+    highlights: z
+      .array(
+        z
+          .object({
+            title: siteText(80),
+            body: siteText(280),
+          })
+          .strict(),
+      )
+      .max(6),
+  })
+  .strict();
+
 export const paymentSchema = z
   .object({
     amount: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'Amount must be a decimal string'),

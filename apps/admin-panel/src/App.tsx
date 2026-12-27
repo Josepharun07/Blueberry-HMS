@@ -27,6 +27,7 @@ const NightAuditPage = lazy(() => import('./pages/NightAuditPage').then((module)
 const PurchasingPage = lazy(() => import('./pages/PurchasingPage').then((module) => ({ default: module.PurchasingPage })));
 const SearchPage = lazy(() => import('./pages/SearchPage').then((module) => ({ default: module.SearchPage })));
 const InsightsPage = lazy(() => import('./pages/InsightsPage').then((module) => ({ default: module.InsightsPage })));
+const GuestSitePage = lazy(() => import('./pages/GuestSitePage').then((module) => ({ default: module.GuestSitePage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -103,6 +104,7 @@ export default function App() {
                 <Route path="/purchasing" element={<PurchasingPage />} />
                 <Route path="/search" element={<SearchPage />} />
                 <Route path="/insights" element={<InsightsPage />} />
+                <Route path="/guest-site" element={<GuestSitePage />} />
               </Route>
             </Routes>
           </Suspense>
