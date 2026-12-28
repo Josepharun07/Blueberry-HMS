@@ -111,7 +111,7 @@ Apply `apps/api-core/src/database/migrations/1740000000009-GuestAccountsCms.ts` 
 - Website content is edited at `/guest-site` in the staff desk, with drafts, publishing, and revision history under `/api/v1/site`.
 - Set the same `PUBLIC_SITE_API_KEY` on this API and on the public site's server function. Then `PUBLIC_API_REQUIRE_GATEWAY=true` limits `/public` and `/account` traffic to that function.
 
-Supabase Auth redirect URLs: `https://app.blueberryhillsmunnar.in/auth/callback`, `https://blueberryhillsmunnar.in/auth/callback`, and `https://blueberryhillsmunnar.in/account`.
+Supabase Auth redirect URLs: `https://app.blueberryhillsmunnar.in/auth/callback`, `https://blueberryhillsmunnar.in/auth/callback`, and `https://www.blueberryhillsmunnar.in/auth/callback`.
 
 ## Security controls that are implemented
 
