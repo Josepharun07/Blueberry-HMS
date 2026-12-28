@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { nightsBetween } from '../../common/money/money';
@@ -121,6 +121,7 @@ export class PublicBookingService {
       specialRequests?: string;
     },
     idempotencyKey: string | undefined,
+    guestAccountId?: string,
   ) {
     if (!idempotencyKey || !/^[0-9a-f-]{36}$/i.test(idempotencyKey)) {
       throw new BadRequestException('Idempotency-Key header must be a UUID');
@@ -131,7 +132,7 @@ export class PublicBookingService {
       relations: ['room'],
     });
     if (existing) {
-      return this.publicReceipt(existing);
+      return this.replay(existing, guestAccountId);
     }
 
     const property = await this.activeProperty();
@@ -173,7 +174,7 @@ export class PublicBookingService {
           bookingSource: 'website',
         },
         { id: guest.id, role: UserRole.FRONT_DESK, propertyId: property.id },
-        { publicIdempotencyKey: idempotencyKey, holdForDesk: true },
+        { publicIdempotencyKey: idempotencyKey, holdForDesk: true, guestAccountId },
       );
       const saved = await this.bookings.findOne({ where: { id: booking.id }, relations: ['room'] });
       return this.publicReceipt(saved ?? booking);
@@ -183,7 +184,7 @@ export class PublicBookingService {
         relations: ['room'],
       });
       if (replay) {
-        return this.publicReceipt(replay);
+        return this.replay(replay, guestAccountId);
       }
       throw error;
     }
@@ -204,7 +205,14 @@ export class PublicBookingService {
     return this.publicReceipt(booking);
   }
 
-  private async activeProperty(): Promise<Property> {
+  private replay(booking: Booking, guestAccountId?: string) {
+    if ((booking.guestAccountId ?? undefined) !== guestAccountId) {
+      throw new ConflictException('Start a new reservation request');
+    }
+    return this.publicReceipt(booking);
+  }
+
+  async activeProperty(): Promise<Property> {
     const property = await this.properties.findOne({
       where: { isActive: true },
       order: { createdAt: 'ASC' },
@@ -215,7 +223,7 @@ export class PublicBookingService {
     return property;
   }
 
-  private publicReceipt(booking: Booking) {
+  publicReceipt(booking: Booking) {
     return {
       confirmationNumber: booking.confirmationNumber,
       status: booking.status,
@@ -230,7 +238,7 @@ export class PublicBookingService {
     };
   }
 
-  private asCalendarDate(value: Date | string): string {
+  asCalendarDate(value: Date | string): string {
     if (typeof value === 'string') {
       return value.slice(0, 10);
     }

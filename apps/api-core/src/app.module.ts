@@ -33,6 +33,9 @@ import { ChannelsModule } from './modules/channels/channels.module';
 import { SearchModule } from './modules/search/search.module';
 import { InsightsModule } from './modules/insights/insights.module';
 import { SiteModule } from './modules/site/site.module';
+import { AccountModule } from './modules/account/account.module';
+import { SupabaseAuthModule } from './common/supabase/supabase-auth.module';
+import { clientIpOf, type GatewayRequest } from './common/guards/public-gateway';
 
 @Module({
   imports: [
@@ -43,6 +46,7 @@ import { SiteModule } from './modules/site/site.module';
     }),
     ThrottlerModule.forRoot({
       throttlers: [{ name: 'default', ttl: 60_000, limit: 120 }],
+      getTracker: (req) => clientIpOf(req as GatewayRequest),
     }),
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
@@ -50,6 +54,7 @@ import { SiteModule } from './modules/site/site.module';
       inject: [ConfigService],
     }),
     RedisModule,
+    SupabaseAuthModule,
     LoggingModule,
     AuthModule,
     PropertyModule,
@@ -72,6 +77,7 @@ import { SiteModule } from './modules/site/site.module';
     SearchModule,
     InsightsModule,
     SiteModule,
+    AccountModule,
   ],
   controllers: [AppController],
   providers: [

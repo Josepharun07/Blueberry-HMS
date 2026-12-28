@@ -1,0 +1,85 @@
+import { ConfigService } from '@nestjs/config';
+import { UnauthorizedException } from '@nestjs/common';
+import { generateKeyPairSync, sign } from 'node:crypto';
+import { bearerToken, SupabaseAuthService } from './supabase-auth.service';
+
+const URL = 'https://example.supabase.co';
+const SUB = '11111111-1111-4111-8111-111111111111';
+
+describe('SupabaseAuthService', () => {
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'k1', alg: 'ES256' };
+  let service: SupabaseAuthService;
+  let settings: Record<string, unknown>;
+
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const token = (claims: Record<string, unknown> = {}, header: Record<string, unknown> = {}) => {
+    const body = `${encode({ alg: 'ES256', kid: 'k1', ...header })}.${encode({
+      iss: `${URL}/auth/v1`,
+      sub: SUB,
+      aud: 'authenticated',
+      role: 'authenticated',
+      exp: Math.floor(Date.now() / 1000) + 600,
+      email: 'Guest@Example.com',
+      app_metadata: { provider: 'google' },
+      user_metadata: { full_name: 'Asha Menon', role: 'SUPER_ADMIN' },
+      ...claims,
+    })}`;
+    const signature = sign('sha256', Buffer.from(body), { key: privateKey, dsaEncoding: 'ieee-p1363' });
+    return `${body}.${signature.toString('base64url')}`;
+  };
+
+  beforeEach(() => {
+    settings = { external: { email: true, google: true, apple: false, azure: true }, saml_enabled: false };
+    jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
+      const target = String(input);
+      if (target.endsWith('jwks.json')) return new Response(JSON.stringify({ keys: [jwk] }));
+      if (target.endsWith('/settings')) return new Response(JSON.stringify(settings));
+      return new Response('{}', { status: 401 });
+    });
+    const config: Record<string, string> = {
+      SUPABASE_URL: URL,
+      SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+      SUPABASE_JWKS_URL: `${URL}/auth/v1/.well-known/jwks.json`,
+    };
+    service = new SupabaseAuthService({ get: (key: string) => config[key] } as unknown as ConfigService);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  it('accepts a token signed by the project', async () => {
+    const identity = await service.verifyAccessToken(token());
+    expect(identity).toMatchObject({ id: SUB, email: 'guest@example.com', provider: 'google', firstName: 'Asha', lastName: 'Menon' });
+    expect(identity).not.toHaveProperty('role');
+  });
+
+  it.each([
+    ['expired', { exp: 1 }],
+    ['wrong issuer', { iss: 'https://other.supabase.co/auth/v1' }],
+    ['wrong audience', { aud: 'staff' }],
+    ['service role', { role: 'service_role' }],
+    ['anonymous', { is_anonymous: true }],
+  ])('rejects a %s token', async (_, claims) => {
+    await expect(service.verifyAccessToken(token(claims))).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects tampered and unsigned tokens', async () => {
+    const [header, , signature] = token().split('.');
+    const forged = `${header}.${encode({ sub: SUB })}.${signature}`;
+    await expect(service.verifyAccessToken(forged)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.verifyAccessToken(token({}, { alg: 'none' }))).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(service.verifyAccessToken(null)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('lists only configured providers', async () => {
+    const config = await service.publicConfig();
+    expect(config.providers).toEqual(['google', 'azure']);
+    expect(config.sso.enabled).toBe(false);
+  });
+
+  it('reads only well-formed bearer headers', () => {
+    expect(bearerToken('Bearer a.b.c')).toBe('a.b.c');
+    expect(bearerToken('Basic a.b.c')).toBeNull();
+    expect(bearerToken(undefined)).toBeNull();
+  });
+});

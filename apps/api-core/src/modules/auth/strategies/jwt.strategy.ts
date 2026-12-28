@@ -51,7 +51,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!session || session.userId !== payload.sub || session.csrf !== payload.csrf) {
       throw new UnauthorizedException('Session expired');
     }
-    if (!user || user.status !== 'ACTIVE') {
+    if (!user || user.status !== 'ACTIVE' || user.role === 'GUEST') {
       throw new UnauthorizedException('Invalid token');
     }
 

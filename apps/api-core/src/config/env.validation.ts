@@ -32,6 +32,13 @@ export interface AppEnv {
   DB_SSL: boolean;
   SESSION_STORE: 'redis' | 'postgres';
   CHANNEL_WEBHOOK_SECRET: string | null;
+  SUPABASE_URL: string | null;
+  SUPABASE_PUBLISHABLE_KEY: string | null;
+  SUPABASE_SECRET_KEY: string | null;
+  SUPABASE_JWKS_URL: string | null;
+  AUTH_SSO_DOMAIN: string | null;
+  PUBLIC_SITE_API_KEY: string | null;
+  PUBLIC_API_REQUIRE_GATEWAY: boolean;
 }
 
 function required(config: Record<string, unknown>, key: string): string {
@@ -146,6 +153,30 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     throw new Error('CHANNEL_WEBHOOK_SECRET must be at least 32 characters');
   }
 
+  const supabaseUrl = optionalUrl(config, 'SUPABASE_URL', nodeEnv);
+  const supabasePublishable = optionalText(config, 'SUPABASE_PUBLISHABLE_KEY', 2000);
+  const supabaseSecret = optionalText(config, 'SUPABASE_SECRET_KEY', 2000);
+  if (supabasePublishable?.startsWith('sb_secret_')) {
+    throw new Error('SUPABASE_PUBLISHABLE_KEY must be a publishable key');
+  }
+  const jwksUrl = optionalUrl(config, 'SUPABASE_JWKS_URL', nodeEnv)
+    ?? (supabaseUrl ? `${supabaseUrl}/auth/v1/.well-known/jwks.json` : null);
+  const ssoDomain = optionalText(config, 'AUTH_SSO_DOMAIN', 253)?.toLowerCase() ?? null;
+  if (ssoDomain && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(ssoDomain)) {
+    throw new Error('AUTH_SSO_DOMAIN must be a domain name');
+  }
+  const siteKey = optionalText(config, 'PUBLIC_SITE_API_KEY', 200);
+  if (siteKey && siteKey.length < 32) {
+    throw new Error('PUBLIC_SITE_API_KEY must be at least 32 characters');
+  }
+  const requireGateway = optionalText(config, 'PUBLIC_API_REQUIRE_GATEWAY', 5) ?? 'false';
+  if (!['true', 'false'].includes(requireGateway)) {
+    throw new Error('PUBLIC_API_REQUIRE_GATEWAY must be true or false');
+  }
+  if (requireGateway === 'true' && !siteKey) {
+    throw new Error('PUBLIC_API_REQUIRE_GATEWAY needs PUBLIC_SITE_API_KEY');
+  }
+
   return {
     NODE_ENV: nodeEnv,
     DB_HOST: required(config, 'DB_HOST'),
@@ -171,7 +202,31 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     DB_SSL: dbSslRaw === 'true',
     SESSION_STORE: sessionStore,
     CHANNEL_WEBHOOK_SECRET: channelSecret,
+    SUPABASE_URL: supabaseUrl,
+    SUPABASE_PUBLISHABLE_KEY: supabasePublishable,
+    SUPABASE_SECRET_KEY: supabaseSecret,
+    SUPABASE_JWKS_URL: jwksUrl,
+    AUTH_SSO_DOMAIN: ssoDomain,
+    PUBLIC_SITE_API_KEY: siteKey,
+    PUBLIC_API_REQUIRE_GATEWAY: requireGateway === 'true',
   };
+}
+
+function optionalUrl(config: Record<string, unknown>, key: string, nodeEnv: string): string | null {
+  const value = optionalText(config, key, 500);
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error(`${key} must be a URL`);
+  }
+  if (url.protocol !== 'https:' && (nodeEnv === 'production' || url.protocol !== 'http:')) {
+    throw new Error(`${key} must use https`);
+  }
+  let end = value.length;
+  while (value[end - 1] === '/') end -= 1;
+  return value.slice(0, end);
 }
 
 function optionalText(config: Record<string, unknown>, key: string, max: number): string | null {

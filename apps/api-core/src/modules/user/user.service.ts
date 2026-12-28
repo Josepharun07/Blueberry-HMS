@@ -1,4 +1,5 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import { SupabaseAuthService } from '../../common/supabase/supabase-auth.service';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -18,6 +19,7 @@ export class UserService {
     private userRepository: Repository<User>,
     private readonly redis: RedisService,
     private readonly logger: CustomLoggerService,
+    @Optional() private readonly supabase?: SupabaseAuthService,
   ) {}
 
   async create(
@@ -42,6 +44,14 @@ export class UserService {
       propertyId: actor?.propertyId ?? null,
     });
     const saved = await this.userRepository.save(user);
+    if (this.supabase?.canAdmin && saved.role !== UserRole.GUEST) {
+      const supabaseId = await this.supabase
+        .createConfirmedUser(saved.email, createUserDto.password)
+        .catch(() => null);
+      if (supabaseId) {
+        await this.userRepository.update(saved.id, { supabaseUserId: supabaseId, supabasePasswordSynced: true });
+      }
+    }
     this.logger.audit('STAFF_ACCOUNT_CREATED', actor?.id ?? 'system', {
       userId: saved.id,
       role: saved.role,
@@ -134,7 +144,9 @@ export class UserService {
       next.password = await bcrypt.hash(next.password, 12);
     }
 
+    const emailChanged = !!next.email && next.email !== user.email;
     Object.assign(user, next);
+    await this.syncSupabaseLink(user, emailChanged, updateUserDto.password);
     const saved = await this.userRepository.save(user);
     if (updateUserDto.role || updateUserDto.password || updateUserDto.status) {
       await this.revokeSessions(saved.id);
@@ -151,9 +163,24 @@ export class UserService {
 
   async remove(id: string, actorId?: string, propertyId?: string): Promise<void> {
     const user = propertyId ? await this.findOneInProperty(id, propertyId) : await this.findOne(id);
+    if (user.supabaseUserId) {
+      await this.userRepository.update(user.id, { supabaseUserId: null, supabasePasswordSynced: false });
+      user.supabaseUserId = null;
+      user.supabasePasswordSynced = false;
+    }
     await this.userRepository.softRemove(user);
     await this.revokeSessions(id);
     this.logger.audit('STAFF_ACCOUNT_REMOVED', actorId ?? 'system', { userId: id });
+  }
+
+  private async syncSupabaseLink(user: User, emailChanged: boolean, password?: string) {
+    if (!user.supabaseUserId) return;
+    if (emailChanged) {
+      user.supabaseUserId = null;
+      user.supabasePasswordSynced = false;
+    } else if (password) {
+      user.supabasePasswordSynced = (await this.supabase?.setPassword(user.supabaseUserId, password)) ?? false;
+    }
   }
 
   private async revokeSessions(userId: string): Promise<void> {

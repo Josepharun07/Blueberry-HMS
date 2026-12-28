@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Login } from './pages/Login';
+import { AuthCallback } from './pages/AuthCallback';
 import { Layout } from './components/layout/Layout';
 import { useAuthStore } from './lib/store/authStore';
 import { apiFetch } from './lib/api/http';
@@ -77,6 +78,7 @@ export default function App() {
           <Suspense fallback={<PageSkeleton variant="shell" label="Opening the page" />}>
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/auth/callback" element={<AuthCallback />} />
               <Route
                 element={
                   <PrivateRoute>

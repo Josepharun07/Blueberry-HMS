@@ -8,7 +8,9 @@ import {
   OneToMany,
   JoinColumn,
   Check,
+  Index,
 } from 'typeorm';
+import { GuestAccount } from '../../account/entities/guest-account.entity';
 import { Guest } from '../../guests/entities/guest.entity';
 import { Room } from '../../rooms/entities/room.entity';
 import { Payment } from './payment.entity';
@@ -44,6 +46,14 @@ export class Booking {
 
   @Column({ name: 'hold_expires_at', type: 'timestamptz', nullable: true })
   holdExpiresAt: Date | null;
+
+  @Index('bookings_guest_account_idx')
+  @Column({ name: 'guest_account_id', type: 'uuid', nullable: true })
+  guestAccountId: string | null;
+
+  @ManyToOne(() => GuestAccount, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'guest_account_id' })
+  guestAccount: GuestAccount | null;
 
   @ManyToOne(() => Guest, { eager: true })
   @JoinColumn({ name: 'guest_id' })

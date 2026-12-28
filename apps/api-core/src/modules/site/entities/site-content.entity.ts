@@ -17,6 +17,12 @@ export class SiteContent {
   @Column({ name: 'published_at', type: 'timestamptz', nullable: true })
   publishedAt: Date | null;
 
+  @Column({ name: 'draft_version', type: 'int', default: 1 })
+  draftVersion: number;
+
+  @Column({ name: 'published_version', type: 'int', default: 0 })
+  publishedVersion: number;
+
   @Column({ name: 'updated_by', type: 'uuid', nullable: true })
   updatedBy: string | null;
 
