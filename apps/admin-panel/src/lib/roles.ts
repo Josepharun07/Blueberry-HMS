@@ -12,3 +12,8 @@ const RANK: Record<string, number> = {
 export function roleAtLeast(role: string | undefined, required: string): boolean {
   return (RANK[role ?? ''] ?? 0) >= (RANK[required] ?? 100);
 }
+
+export const canUseDesk = (role: string | undefined) => roleAtLeast(role, 'FRONT_DESK');
+export const canUseRooms = (role: string | undefined) => roleAtLeast(role, 'HOUSEKEEPING');
+export const canManage = (role: string | undefined) => roleAtLeast(role, 'MANAGER');
+export const canUseKitchen = (role: string | undefined) => role === 'KITCHEN' || roleAtLeast(role, 'MANAGER');
