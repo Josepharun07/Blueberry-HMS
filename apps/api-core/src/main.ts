@@ -8,6 +8,7 @@ import { AppModule } from './app.module';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
 import { CustomLoggerService } from './common/logging/logger.service';
+import { publicGateway } from './common/guards/public-gateway';
 
 export async function createApplication() {
   const app = await NestFactory.create(AppModule, {
@@ -48,6 +49,12 @@ export async function createApplication() {
     },
     credentials: true,
   });
+
+  app.use(publicGateway({
+    key: config.get<string | null>('PUBLIC_SITE_API_KEY') ?? null,
+    required: config.get<boolean>('PUBLIC_API_REQUIRE_GATEWAY') === true,
+    trustVercel: process.env.VERCEL === '1',
+  }));
 
   app.useGlobalFilters(new HttpExceptionFilter(logger));
   app.useGlobalInterceptors(

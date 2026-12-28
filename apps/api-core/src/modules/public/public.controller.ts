@@ -1,4 +1,7 @@
-import { Body, Controller, Get, Headers, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, Param, Post, Req } from '@nestjs/common';
+import { SupabaseAuthService } from '../../common/supabase/supabase-auth.service';
+import { RateLimitService } from '../../common/guards/rate-limit.service';
+import { clientIpOf, type GatewayRequest } from '../../common/guards/public-gateway';
 import { Throttle } from '@nestjs/throttler';
 import { Public } from '../../common/decorators/public.decorator';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
@@ -18,7 +21,14 @@ export class PublicController {
   constructor(
     private readonly publicBooking: PublicBookingService,
     private readonly site: SiteService,
+    private readonly supabase: SupabaseAuthService,
+    private readonly limits: RateLimitService,
   ) {}
+
+  @Get('auth-config')
+  authConfig() {
+    return this.supabase.publicConfig();
+  }
 
   @Get('site')
   sitePage() {
@@ -57,7 +67,8 @@ export class PublicController {
 
   @Throttle({ default: { limit: 8, ttl: 60_000 } })
   @Post('bookings')
-  book(
+  async book(
+    @Req() req: GatewayRequest,
     @Body(new ZodValidationPipe(publicBookingSchema)) body: {
       roomId: string;
       checkInDate: string;
@@ -71,12 +82,18 @@ export class PublicController {
     },
     @Headers('idempotency-key') idempotencyKey: string,
   ) {
+    await this.limits.consume('public-booking-ip', clientIpOf(req), 10, 3600);
+    await this.limits.consume('public-booking-email', body.email.toLowerCase(), 5, 3600);
     return this.publicBooking.book(body, idempotencyKey);
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Get('bookings/:confirmationNumber')
-  lookup(@Param(new ZodValidationPipe(publicLookupSchema)) params: { confirmationNumber: string }) {
+  async lookup(
+    @Req() req: GatewayRequest,
+    @Param(new ZodValidationPipe(publicLookupSchema)) params: { confirmationNumber: string },
+  ) {
+    await this.limits.consume('public-lookup', clientIpOf(req), 60, 3600);
     return this.publicBooking.lookup(params.confirmationNumber);
   }
 }

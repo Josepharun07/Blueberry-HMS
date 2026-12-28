@@ -17,5 +17,6 @@ import { SiteModule } from '../site/site.module';
   ],
   controllers: [PublicController],
   providers: [PublicBookingService],
+  exports: [PublicBookingService],
 })
 export class PublicModule {}

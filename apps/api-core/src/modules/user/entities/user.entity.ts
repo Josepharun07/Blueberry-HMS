@@ -15,6 +15,15 @@ export class User extends BaseEntity {
   })
   keycloakId: string | null;
 
+  @Index('users_supabase_user_id_idx', { unique: true })
+  @Column({ name: 'supabase_user_id', type: 'uuid', nullable: true })
+  @Exclude()
+  supabaseUserId: string | null;
+
+  @Column({ name: 'supabase_password_synced', type: 'boolean', default: false })
+  @Exclude()
+  supabasePasswordSynced: boolean;
+
   @Column({ name: 'property_id', type: 'uuid', nullable: true })
   propertyId: string | null;
 

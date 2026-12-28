@@ -10,7 +10,8 @@ import { Public } from '../../common/decorators/public.decorator';
 import { Authenticated } from '../../common/decorators/authenticated.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
-import { loginSchema, switchPropertySchema } from '../../common/validation/schemas';
+import { loginSchema, supabaseLoginSchema, switchPropertySchema } from '../../common/validation/schemas';
+import { bearerToken } from '../../common/supabase/supabase-auth.service';
 
 interface SessionResponse {
   cookie: (name: string, value: string, options: Record<string, unknown>) => void;
@@ -51,6 +52,18 @@ export class AuthController {
     @Res({ passthrough: true }) res: SessionResponse,
   ) {
     return this.authService.login(loginDto, res);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('supabase')
+  @ApiOperation({ summary: 'Exchange a Supabase sign-in for a staff session' })
+  supabaseLogin(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(supabaseLoginSchema)) body: { staffPassword?: string },
+    @Res({ passthrough: true }) res: SessionResponse,
+  ) {
+    return this.authService.loginWithSupabase(bearerToken(req.headers.authorization), body.staffPassword, res);
   }
 
   @Public()

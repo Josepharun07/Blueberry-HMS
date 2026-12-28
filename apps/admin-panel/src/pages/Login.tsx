@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { loadStaffAuth, PROVIDER_LABELS, type AuthConfig, type SocialProvider } from '../lib/supabaseClient';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
 import { useAuthStore } from '../lib/store/authStore';
@@ -11,6 +13,49 @@ export function Login() {
   const [error, setError] = useState('');
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
+  const [auth, setAuth] = useState<{ config: AuthConfig; supabase: SupabaseClient } | null>(null);
+  const [ssoOpen, setSsoOpen] = useState(false);
+  const [ssoDomain, setSsoDomain] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void loadStaffAuth().then((value) => {
+      if (!active) return;
+      setAuth(value);
+      setSsoDomain(value?.config.sso.domain ?? '');
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const redirectTo = `${window.location.origin}/auth/callback`;
+
+  const social = async (provider: SocialProvider) => {
+    if (!auth) return;
+    setError('');
+    const { error: failure } = await auth.supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo, scopes: provider === 'azure' ? 'email' : undefined },
+    });
+    if (failure) setError(`${PROVIDER_LABELS[provider]} sign-in could not start.`);
+  };
+
+  const sso = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!auth) return;
+    setError('');
+    const domain = ssoDomain.trim().toLowerCase().split('@').pop() ?? '';
+    const { data, error: failure } = await auth.supabase.auth.signInWithSSO({ domain, options: { redirectTo } });
+    if (failure || !data?.url) {
+      setError('Single sign-on is not set up for that domain.');
+      return;
+    }
+    window.location.assign(data.url);
+  };
+
+  const providers = auth?.config.providers ?? [];
+  const ssoEnabled = auth?.config.sso.enabled === true;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -87,6 +132,33 @@ export function Login() {
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+
+        {(providers.length > 0 || ssoEnabled) && (
+          <div className="mt-6 space-y-2">
+            <div className="flex items-center gap-3 text-xs text-[color:var(--ink-soft)]">
+              <span className="h-px flex-1 bg-black/10" />
+              or
+              <span className="h-px flex-1 bg-black/10" />
+            </div>
+            {providers.map((provider) => (
+              <button key={provider} type="button" className="btn w-full" onClick={() => void social(provider)}>
+                Continue with {PROVIDER_LABELS[provider]}
+              </button>
+            ))}
+            {ssoEnabled && !ssoOpen && (
+              <button type="button" className="btn w-full" onClick={() => setSsoOpen(true)}>
+                Continue with single sign-on
+              </button>
+            )}
+            {ssoEnabled && ssoOpen && (
+              <form onSubmit={(event) => void sso(event)} className="space-y-2">
+                <label className="label" htmlFor="sso-domain">Company domain</label>
+                <input id="sso-domain" className="input" required placeholder="example.com" value={ssoDomain} onChange={(e) => setSsoDomain(e.target.value)} />
+                <button type="submit" className="btn w-full">Continue</button>
+              </form>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
