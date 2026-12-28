@@ -13,6 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const envPath = path.join(root, '.env');
 const postgresName = 'blueberry-ci-postgres';
 const redisName = 'blueberry-ci-redis';
+const dockerBin = ['/usr/bin/docker', '/usr/local/bin/docker'].find((candidate) => existsSync(candidate));
 const started = [];
 let createdEnv = false;
 
@@ -66,13 +67,14 @@ async function waitFor(port, label) {
 }
 
 function dockerAvailable() {
-  const result = spawnSync('docker', ['info'], { stdio: 'ignore' });
+  if (!dockerBin) return false;
+  const result = spawnSync(dockerBin, ['info'], { stdio: 'ignore' });
   return result.status === 0;
 }
 
 function startContainer(name, args) {
-  spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
-  run('docker', ['run', '-d', '--name', name, ...args]);
+  spawnSync(dockerBin, ['rm', '-f', name], { stdio: 'ignore' });
+  run(dockerBin, ['run', '-d', '--name', name, ...args]);
   started.push(name);
 }
 
@@ -85,97 +87,88 @@ function writeEnv(values) {
 }
 
 function cleanup() {
-  for (const name of started) {
-    spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' });
+  if (dockerBin) {
+    for (const name of started) {
+      spawnSync(dockerBin, ['rm', '-f', name], { stdio: 'ignore' });
+    }
   }
   if (createdEnv && existsSync(envPath)) {
     unlinkSync(envPath);
   }
 }
 
-async function main() {
-  if (existsSync(envPath)) {
-    throw new Error('Refusing to overwrite an existing .env');
+function createSecrets() {
+  const postgresAlreadyUp = process.env.DB_PASSWORD?.trim();
+  const values = {
+    dbPassword: postgresAlreadyUp || secret(16),
+    jwtSecret: secret(32),
+    integrationPassword: secret(12),
+    adminPassword: secret(12),
+    deskPassword: secret(12),
+    managerPassword: secret(12),
+    housekeepingPassword: secret(12),
+  };
+  for (const value of Object.values(values)) mask(value);
+  return values;
+}
+
+async function waitForPostgresReady(dbUser, dbName) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    const ready = spawnSync(dockerBin, ['exec', postgresName, 'pg_isready', '-U', dbUser, '-d', dbName], {
+      stdio: 'ignore',
+    });
+    if (ready.status === 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 500));
   }
+  throw new Error('Postgres did not become ready');
+}
 
-  const postgresAlreadyUp = await canConnect(5432);
-  if (postgresAlreadyUp && !process.env.DB_PASSWORD?.trim()) {
-    throw new Error('Postgres is already running; set DB_PASSWORD for the local CI database');
-  }
-
-  const dbPassword = process.env.DB_PASSWORD?.trim() || secret(16);
-  const jwtSecret = secret(32);
-  const integrationPassword = secret(12);
-  const adminPassword = secret(12);
-  const deskPassword = secret(12);
-  const managerPassword = secret(12);
-  const housekeepingPassword = secret(12);
-  for (const value of [
-    dbPassword,
-    jwtSecret,
-    integrationPassword,
-    adminPassword,
-    deskPassword,
-    managerPassword,
-    housekeepingPassword,
-  ]) {
-    mask(value);
-  }
-
-  const dbUser = process.env.DB_USER?.trim() || 'blueberry_ci';
-  const dbName = process.env.DB_NAME?.trim() || 'blueberry_ci';
-  const dbHost = '127.0.0.1';
-  const dbPort = '5432';
-
-  if (!postgresAlreadyUp) {
-    if (!dockerAvailable()) {
-      throw new Error('Postgres is not running and Docker is unavailable');
+async function ensurePostgres(dbUser, dbName, dbPassword) {
+  if (await canConnect(5432)) {
+    if (!process.env.DB_PASSWORD?.trim()) {
+      throw new Error('Postgres is already running; set DB_PASSWORD for the local CI database');
     }
-    startContainer(postgresName, [
-      '-e',
-      `POSTGRES_USER=${dbUser}`,
-      '-e',
-      `POSTGRES_PASSWORD=${dbPassword}`,
-      '-e',
-      `POSTGRES_DB=${dbName}`,
-      '-p',
-      '5432:5432',
-      'postgres:16-alpine',
-    ]);
-    await waitFor(5432, 'Postgres');
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      const ready = spawnSync('docker', ['exec', postgresName, 'pg_isready', '-U', dbUser, '-d', dbName], {
-        stdio: 'ignore',
-      });
-      if (ready.status === 0) {
-        break;
-      }
-      if (attempt === 39) {
-        throw new Error('Postgres did not become ready');
-      }
-      await new Promise((resolve) => setTimeout(resolve, 500));
-    }
+    return;
   }
-
-  if (!(await canConnect(6379))) {
-    if (!dockerAvailable()) {
-      throw new Error('Redis is not running and Docker is unavailable');
-    }
-    startContainer(redisName, ['-p', '6379:6379', 'redis:7-alpine']);
-    await waitFor(6379, 'Redis');
+  if (!dockerAvailable()) {
+    throw new Error('Postgres is not running and Docker is unavailable');
   }
+  startContainer(postgresName, [
+    '-e',
+    `POSTGRES_USER=${dbUser}`,
+    '-e',
+    `POSTGRES_PASSWORD=${dbPassword}`,
+    '-e',
+    `POSTGRES_DB=${dbName}`,
+    '-p',
+    '5432:5432',
+    'postgres:16-alpine',
+  ]);
+  await waitFor(5432, 'Postgres');
+  await waitForPostgresReady(dbUser, dbName);
+}
 
-  writeEnv({
+async function ensureRedis() {
+  if (await canConnect(6379)) return;
+  if (!dockerAvailable()) {
+    throw new Error('Redis is not running and Docker is unavailable');
+  }
+  startContainer(redisName, ['-p', '6379:6379', 'redis:7-alpine']);
+  await waitFor(6379, 'Redis');
+}
+
+function envValues(secrets, dbUser, dbName) {
+  return {
     NODE_ENV: 'test',
     API_PORT: '4000',
-    DB_HOST: dbHost,
-    DB_PORT: dbPort,
+    DB_HOST: '127.0.0.1',
+    DB_PORT: '5432',
     DB_USER: dbUser,
-    DB_PASSWORD: dbPassword,
+    DB_PASSWORD: secrets.dbPassword,
     DB_NAME: dbName,
     DB_SYNCHRONIZE: 'true',
     DB_SSL: 'false',
-    JWT_SECRET: jwtSecret,
+    JWT_SECRET: secrets.jwtSecret,
     JWT_EXPIRES_IN: '15m',
     REFRESH_EXPIRES_IN: '7d',
     SESSION_STORE: 'redis',
@@ -188,20 +181,21 @@ async function main() {
     PROPERTY_LEGAL_NAME: 'Blueberry Hills',
     SEED_ENABLED: 'true',
     SEED_ALLOW_PRODUCTION: 'false',
-    SEED_ADMIN_EMAIL: 'hannah.h@example.com',
-    SEED_ADMIN_PASSWORD: adminPassword,
+    SEED_ADMIN_EMAIL: 'hannah@example.com',
+    SEED_ADMIN_PASSWORD: secrets.adminPassword,
     SEED_ADMIN_FIRST_NAME: 'CI',
     SEED_ADMIN_LAST_NAME: 'Admin',
-    SEED_DESK_PASSWORD: deskPassword,
-    SEED_MANAGER_PASSWORD: managerPassword,
-    SEED_HOUSEKEEPING_PASSWORD: housekeepingPassword,
-    SEED_INTEGRATION_PASSWORD: integrationPassword,
+    SEED_DESK_PASSWORD: secrets.deskPassword,
+    SEED_MANAGER_PASSWORD: secrets.managerPassword,
+    SEED_HOUSEKEEPING_PASSWORD: secrets.housekeepingPassword,
+    SEED_INTEGRATION_PASSWORD: secrets.integrationPassword,
     PUBLIC_API_REQUIRE_GATEWAY: 'false',
-  });
+  };
+}
 
+function runIntegration(integrationPassword) {
   process.env.RUN_INTEGRATION = 'true';
   process.env.SEED_INTEGRATION_PASSWORD = integrationPassword;
-
   run('pnpm', ['--filter', '@blueberry/api-core', 'seed']);
   const rootPkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
   const integrationEnv = {
@@ -211,9 +205,23 @@ async function main() {
   };
   if (rootPkg.scripts?.['test:integration']) {
     run('pnpm', ['test:integration'], { env: integrationEnv });
-  } else {
-    run('pnpm', ['--filter', '@blueberry/api-core', 'test:integration'], { env: integrationEnv });
+    return;
   }
+  run('pnpm', ['--filter', '@blueberry/api-core', 'test:integration'], { env: integrationEnv });
+}
+
+async function main() {
+  if (existsSync(envPath)) {
+    throw new Error('Refusing to overwrite an existing .env');
+  }
+
+  const secrets = createSecrets();
+  const dbUser = process.env.DB_USER?.trim() || 'blueberry_ci';
+  const dbName = process.env.DB_NAME?.trim() || 'blueberry_ci';
+  await ensurePostgres(dbUser, dbName, secrets.dbPassword);
+  await ensureRedis();
+  writeEnv(envValues(secrets, dbUser, dbName));
+  runIntegration(secrets.integrationPassword);
 }
 
 try {

@@ -1,44 +1,10 @@
-import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { readPackage, run, workspacePackages } from './ci-workspace.mjs';
 
-const rootPkg = JSON.parse(readFileSync('package.json', 'utf8'));
+const rootPkg = readPackage('package.json');
 const testFile = /\.(test|spec)\.(cjs|cts|js|jsx|mjs|mts|ts|tsx)$/;
 const skipDirs = new Set(['.git', 'coverage', 'dist', 'node_modules']);
-
-function run(command, args) {
-  const result = spawnSync(command, args, { stdio: 'inherit' });
-  if (result.error) {
-    console.error(result.error.message);
-    process.exit(1);
-  }
-  if (result.status !== 0) process.exit(result.status ?? 1);
-}
-
-function workspacePackages() {
-  const packages = [];
-  for (const dir of ['apps', 'services']) {
-    let names = [];
-    try {
-      names = readdirSync(dir);
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-      continue;
-    }
-    for (const name of names) {
-      const pkgPath = join(dir, name, 'package.json');
-      try {
-        packages.push({
-          dir: join(dir, name),
-          pkg: JSON.parse(readFileSync(pkgPath, 'utf8')),
-        });
-      } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
-      }
-    }
-  }
-  return packages;
-}
 
 function findTestFiles(dir, found = []) {
   for (const name of readdirSync(dir)) {
