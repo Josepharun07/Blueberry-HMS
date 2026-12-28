@@ -1,0 +1,41 @@
+name: Bug
+description: Something in the stay desk, API, or local tooling does not work
+title: "[Bug] "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: Do not paste passwords, session cookies, `.env` files, or `SUPABASE_SECRET_KEY`.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where
+      options:
+        - Staff desk (app.blueberryhillsmunnar.in)
+        - API
+        - Guest accounts / sign-in
+        - Website content (CMS)
+        - Insights / analytics
+        - CI
+        - Local setup
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true

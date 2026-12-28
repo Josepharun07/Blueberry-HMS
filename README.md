@@ -1,54 +1,230 @@
 # Blueberry HMS
 
-Stay desk, restaurant, wellness, and operations slice for **Blueberry Hills**, Munnar. This repository is a runnable Phase 0 through Phase 5 foundation: a NestJS modular monolith, a staff admin web app, and a guest booking site.
+Stay desk, API, and operations slice for **Blueberry Hills**, Munnar.
 
-It is a trial / coursework system. It is **not** PCI certified and it does not send money to a bank or card processor.
+This is a trial / coursework system. It is **not** PCI certified, it does not send money to a bank or card processor, and it is **not** licensed for production use by third parties.
 
-## What this slice includes
-
-| Surface | What runs |
+| Surface | URL |
 | --- | --- |
-| API (`apps/api-core`) | Staff sessions, capabilities, rooms, guests, reservations, folio lines, desk payments, public availability, priced quotes, website reservation requests and confirmation lookup, restaurant checks, kitchen tickets, spa appointments, activity seats, stay packages, night audit, purchasing, lock jobs, signed channel webhook, search, insights warehouse, property switching, outbox notifications |
-| Staff admin (`apps/admin-panel`) | Sign-in, dashboard, search, insights, reservations, reservation detail, calendar, rooms, check-in/out, guest directory, payments, notifications, settings/roles, housekeeping, POS floor, kitchen display, spa desk, activities, night audit, purchasing |
-| Guest web (`apps/guest-web`) | Editorial landing, availability search, booking request that creates a reservation |
+| Staff stay desk | https://app.blueberryhillsmunnar.in |
+| Public guest website | https://blueberryhillsmunnar.in |
+| API (same host as the desk) | https://app.blueberryhillsmunnar.in/api/v1 |
 
-Restaurant flow: open a table, add menu items, fire the check, bump kitchen tickets, then settle cash or charge an in-house room. Firing writes a station print job and decrements recipe stock.
+The public website lives in a separate repository, [bbh-public-site](https://github.com/Josepharun07/bbh-public-site). This repository deploys the staff desk and the NestJS API that both sites call.
 
-Wellness flow: book a spa room without overlapping the same treatment room, complete the appointment onto the in-house folio, book activity seats up to the session capacity, and attach a stay package so included treatments and seats do not post a second charge.
+## Repository layout
 
-Night audit closes the business date only when departing stays are checked out and restaurant checks are settled. Purchasing records suppliers, par levels, and receipts that increase stock. Check-in and check-out queue lock jobs and do not wait for a lock vendor. A channel partner can post a signed reservation webhook. Search uses Postgres full-text and bounded lookups. An offline POS draft stays on the device until the check can be fired online.
+| Path | What it is |
+| --- | --- |
+| `apps/api-core` | NestJS modular monolith. Staff sessions, public booking, guest accounts, CMS, insights |
+| `apps/admin-panel` | Vite + React stay desk. This is what Vercel serves at `app.blueberryhillsmunnar.in` |
+| `apps/guest-web` | Local guest booking UI for development. **Not** the hosted website |
+| `api/` | Vercel serverless entry that loads `apps/api-core/dist/vercel.js` |
+| `supabase/` | Local Supabase CLI config. Hosted Auth is the Blueberry Hills Supabase project |
+| `.github/workflows/ci.yml` | GitHub Actions CI. It does not deploy |
 
-Insights reads a warehouse of daily snapshots. A refresh projects folio charges, payments, and stay counts for the last 31 business dates. Accommodation is spread across the stay nights so ADR is a room-night figure. Operations tiles use a snapshot that stays fresh for 45 seconds. Executive rows and CSV export do not scan the live folio. Export is limited to an owner and is written to the audit log. An owner or super admin can switch the active property on the session. Other staff stay on their assigned property. After a switch, the desk report, payments, staff directory, and guest catalog stay on that property. Kafka and a separate kitchen or payments service are not running: this property's event volume stays inside the modular monolith.
+Docker Compose still includes Postgres 16, Redis 7, Keycloak, and pgAdmin. Staff and guest identity is **Supabase Auth**, not Keycloak. For local work, start only Postgres and Redis.
 
-## Reused from the earlier trial
+## Staff desk
 
-- pnpm monorepo, NestJS API, Vite staff app
-- Integer paise money helpers, booking ledger with idempotent receipts, cookie + CSRF staff sessions
-- Desk quote / confirm / check-in / check-out rules, including identity required before check-in
+The hosted desk is a signed-in staff app. Open https://app.blueberryhillsmunnar.in/login.
 
-This branch adds Redis session revocation, Zod rejection at selected boundaries, folio as the financial spine, property scope on new records, public guest booking, and the missing staff screens.
+Sign-in options:
 
-The stay desk can search open rooms, create a confirmed reservation, change dates or room assignment before check-in, confirm a website request, and cancel a stay. A website request is stored as `PENDING`, holds the room for 24 hours, opens the folio at the quoted stay total, and does not collect a card number. The guest site calls the public stay API; it does not use a staff session.
+- Work email and password against the staff `users` table
+- Google or Microsoft, only when that provider is enabled in Supabase Auth. The desk reads `GET /api/v1/public/auth-config` and shows matching **Continue with…** buttons
+- Social sign-in opens a staff session only for a staff row linked to that Supabase user. The first time, the desk asks for the existing staff password once
 
-Public stay calls, all on `/api/v1`:
+`/auth/callback` completes the Supabase redirect. After sign-in, the desk stores a CSRF token in memory and keeps the session in httpOnly cookies.
 
-- `POST /public/availability` — open rooms for dates and party size
-- `POST /public/quotes` — priced stay for one room
-- `POST /public/bookings` — reservation request; send an `Idempotency-Key` UUID
-- `GET /public/bookings/:confirmationNumber` — request status without guest contact details
+The side menu, with the roles that can see each item:
 
-Staff stay calls need a session. `POST /bookings/availability` searches inventory. `POST /bookings/:id/confirm` turns a pending request into a confirmed stay.
+| Group | Screen | Path | Who sees it |
+| --- | --- | --- | --- |
+| Today | Today | `/` | All signed-in staff |
+| Today | Check-in and check-out | `/check-in` | Front desk and above |
+| Today | Search | `/search` | Front desk and above |
+| Today | Housekeeping | `/housekeeping` | Housekeeping and above |
+| Stays | Reservations | `/reservations` | Front desk and above |
+| Stays | Calendar | `/calendar` | Front desk and above |
+| Stays | Rooms | `/rooms` | Housekeeping and above |
+| Guests | Guest directory | `/guests` | Front desk and above |
+| Guests | Payments and invoices | `/payments` | Front desk and above |
+| Dining and wellness | Restaurant floor | `/pos` | Manager and above |
+| Dining and wellness | Kitchen | `/kds` | Kitchen, or manager and above |
+| Dining and wellness | Spa desk | `/spa` | Front desk and above |
+| Dining and wellness | Activities | `/activities` | Front desk and above |
+| Property | Notifications | `/notifications` | All signed-in staff |
+| Property | Insights | `/insights` | Manager and above |
+| Property | Night audit | `/night-audit` | Manager and above |
+| Property | Purchasing | `/purchasing` | Manager and above |
+| Property | Website content | `/guest-site` | Manager and above |
+| Property | Settings | `/settings` | All signed-in staff |
+
+`/bookings` redirects to `/reservations`. Reservation detail is `/reservations/:id`. An owner or super admin can switch the active property from the header; other staff stay on their assigned property.
+
+Desk work that is implemented today:
+
+- Search open rooms, create a confirmed stay, change dates or room before check-in, confirm a website request, cancel, no-show
+- Check-in requires identity on the guest record. Check-out waits for the open folio
+- Restaurant: open a table, add menu items, fire the check, bump kitchen tickets, settle cash or charge an in-house room
+- Spa and activities post onto the in-house folio. Stay packages skip a second charge for included treatments and seats
+- Night audit closes the business date only when departing stays are checked out and restaurant checks are settled
+- An offline POS draft stays on the device until the check can be fired online
+
+## API
+
+All routes sit under `/api/v1`. Health is public:
+
+```text
+GET /api/v1/health
+```
+
+The hosted check returns `{"status":"ok",...}`. Nested staff routes such as `/api/v1/auth/login` are rewritten to the same Vercel function.
+
+### Public stay and site (no staff session)
+
+These are what the public website calls. Send an `Idempotency-Key` UUID on `POST /public/bookings`.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` | `/public/auth-config` | Live Supabase URL, publishable key, email/password flag, and enabled social providers |
+| `GET` | `/public/site` | Published website copy |
+| `GET` | `/public/property` | Property card and starting rates |
+| `POST` | `/public/availability` | Open rooms for dates and party size |
+| `POST` | `/public/quotes` | Priced stay for one room |
+| `POST` | `/public/bookings` | Reservation request. Stored as `PENDING`, holds the room 24 hours, opens the folio at the quoted total, never collects a card |
+| `GET` | `/public/bookings/:confirmationNumber` | Request status without guest contact details |
+
+On production, `PUBLIC_API_REQUIRE_GATEWAY=true`. Calls to `/public` and `/account` on the staff host that did not come through the public website's server function are refused with `Use the Blueberry Hills website for this request`. `GET /public/auth-config` stays reachable so the desk can render sign-in buttons.
+
+### Guest account (Supabase bearer token)
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| `GET` / `PATCH` | `/account/me` | Profile |
+| `GET` | `/account/bookings` | Bookings owned by that account |
+| `POST` | `/account/bookings` | Book while signed in |
+| `POST` | `/account/bookings/claim` | Attach an existing confirmation |
+| `GET` / `PATCH` | `/account/bookings/:confirmationNumber` | Read or update |
+| `POST` | `/account/bookings/:confirmationNumber/cancel` | Cancel |
+
+### Staff (cookie session + CSRF)
+
+A staff route needs a role, a capability, or an explicit authenticated marker. Mutations also need the CSRF header from `/auth/me`.
+
+| Area | Prefix | Notes |
+| --- | --- | --- |
+| Auth | `/auth` | `login`, `supabase`, `refresh`, `logout`, `me`, `properties`, `property` |
+| Reservations | `/bookings` | Availability, quote, confirm, check-in/out, cancel, no-show, payments, invoice |
+| Guests, rooms, folios, payments | `/guests`, `/rooms`, `/folios`, `/payments` | Property-scoped |
+| Restaurant and kitchen | `/fnb` | Catalog, orders, fire, room charge, cash, KDS bump, offline drafts |
+| Spa, activities, packages | `/wellness` | |
+| Website CMS | `/site` | Draft, publish, discard, revisions. Capability `site.manage` |
+| Insights | `/insights` | Read, refresh, CSV export |
+| Search, reports, night audit, purchasing | `/search`, `/reports`, `/night-audit`, `/purchasing` | |
+| Users, notifications, locks, channels | `/users`, `/notifications`, `/locks`, `/channels` | Channel webhook is signed when `CHANNEL_WEBHOOK_SECRET` is set |
+
+Swagger is served only when `NODE_ENV` is not `production`.
+
+## Guest accounts
+
+Supabase Auth holds guest and staff identities. The API verifies access tokens against `SUPABASE_JWKS_URL`.
+
+- Staff roles stay in the `users` table. `POST /api/v1/auth/supabase` opens a staff session only for a linked staff account
+- With `SUPABASE_SECRET_KEY` set on the API (never on the public site, never with a `VITE_` prefix), staff passwords move into Supabase Auth on creation or on the next successful password sign-in
+- Guest routes under `/account` accept only a Supabase bearer token and only touch bookings owned by that account
+- Apple sign-in and SAML single sign-on are not wired. Google and Microsoft appear only after they are enabled in Supabase Auth
+
+Redirect URLs that Supabase must allow:
+
+- `https://app.blueberryhillsmunnar.in/auth/callback`
+- `https://blueberryhillsmunnar.in/auth/callback`
+- `https://www.blueberryhillsmunnar.in/auth/callback`
+
+The guest-accounts / CMS migration is `apps/api-core/src/database/migrations/1740000000009-GuestAccountsCms.ts`. It adds `guest_accounts`, `guest_account_events`, `site_content_revisions`, `api_rate_limits`, and the link columns on `users`, `bookings`, and `site_contents`. Those tables have row level security on and are reachable only through the API.
+
+## Website CMS
+
+Managers and owners edit the public site at **Website content** (`/guest-site`).
+
+- Tabs: Opening, About, Rooms, Gallery, Sections, Questions, Booking, Contact & search, History
+- `PUT /api/v1/site` saves a draft (`x-draft-version` for conflict checks)
+- `POST /api/v1/site/publish` publishes, with an optional note
+- `POST /api/v1/site/discard` drops unpublished edits
+- `GET /api/v1/site/revisions` and `POST /api/v1/site/revisions/:version/restore` cover history
+- The public website reads only the published page through `GET /api/v1/public/site`
+
+`VITE_PUBLIC_SITE_URL` (default `https://blueberryhillsmunnar.in`) is the link the editor uses to open the live site.
+
+## Analytics
+
+Two different paths:
+
+1. **Vercel Web Analytics** on the stay desk, in production only (`apps/admin-panel/src/lib/analytics/webAnalytics.ts`). Page URLs drop query strings, fragments, and credentials. Reservation ids become `[id]`. Other path segments that are not a short plain slug become `[redacted]`. `document.referrer` is reduced to its origin before the collector runs. Nothing is injected in local `vite` dev.
+2. **Insights warehouse** at `/insights`. A refresh projects folio charges, payments, and stay counts for recent business dates. Accommodation is spread across stay nights so ADR is a room-night figure. Operations tiles use a snapshot that stays fresh for 45 seconds. Executive rows and CSV export do not scan the live folio. CSV export is limited to owner and super admin and is written to the audit log.
+
+## CI
+
+GitHub Actions workflow [CI](.github/workflows/ci.yml) runs on pull requests and on pushes to `main`.
+
+| Job | What it does |
+| --- | --- |
+| Lint | Typecheck workspace packages and syntax-check `api/*.js`. Package lint scripts that pass `--fix` are skipped so CI does not rewrite files |
+| Unit tests | `pnpm` test scripts that exist |
+| Integration tests | Ephemeral local Postgres and Redis. Credentials are generated per run and never read from repository secrets |
+| Build | `pnpm build`, then confirms `apps/api-core/dist/vercel.js`, `apps/admin-panel/dist/index.html`, and `apps/guest-web/dist/index.html` |
+
+The workflow uses Node 22 and pnpm 8.15.0. It does **not** deploy. Production and preview deploys for `app.blueberryhillsmunnar.in` stay on the Vercel Git integration.
+
+Locally:
+
+```bash
+pnpm --filter @blueberry/api-core test
+pnpm --filter admin-panel test
+RUN_INTEGRATION=true pnpm --filter @blueberry/api-core test:integration
+```
+
+The integration test needs Postgres, Redis, a filled `.env`, and `SEED_INTEGRATION_PASSWORD`. It signs in a front-desk user, creates a reservation, and reads the folio. See [TESTING.md](TESTING.md) for the rest of the suite.
+
+## Deployment
+
+Vercel project **blueberry-hms** builds this repository and serves https://app.blueberryhillsmunnar.in.
+
+From `vercel.json`:
+
+- Install: `pnpm install --prod=false`
+- Build: Nest API, then the staff Vite app (not `apps/guest-web`)
+- Static output: `apps/admin-panel/dist`
+- `/api/v1/:path*` rewrites to `/api` (the serverless function in `api/index.js`)
+- Other paths fall through to `index.html` (desk client routing)
+- The function includes `apps/api-core/dist/**`, lasts up to 60 seconds, and is pinned to **bom1** (Mumbai), beside the Supabase project
+
+The hosted desk leaves `VITE_API_URL` empty so the browser calls `/api/v1` on the same host.
+
+Production environment (set in Vercel, never committed):
+
+- `NODE_ENV=production`
+- `DB_SYNCHRONIZE=false`
+- `DB_SSL=true`
+- `SESSION_STORE=postgres` unless a hosted Redis URL is configured
+- `JWT_SECRET` (at least 32 characters, not a placeholder)
+- `CORS_ORIGINS` must include `https://app.blueberryhillsmunnar.in` and any other browser origin that calls this API (never `*`)
+- The same `PUBLIC_SITE_API_KEY` on this API and on the public site's server function
+- `PUBLIC_API_REQUIRE_GATEWAY=true` once the public site is confirmed working
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`
+- `SUPABASE_SECRET_KEY` on **this** project only
+
+The public website is a separate Vercel project (`bbh-public-site`) on https://blueberryhillsmunnar.in.
 
 ## Requirements
 
-- Node.js 22
-- pnpm 8+
+- Node.js 22 (see `.nvmrc`; CI uses 22)
+- pnpm 8.15 (`packageManager` in `package.json`)
 - PostgreSQL 16
-- Redis 7
+- Redis 7 when `SESSION_STORE=redis`
 
-Docker Compose is still in the repo for Postgres and Redis. If Docker is unavailable, run those services locally and point `.env` at them.
-
-## Setup
+## Local setup
 
 ```bash
 pnpm install
@@ -57,26 +233,24 @@ cp apps/admin-panel/.env.example apps/admin-panel/.env
 cp apps/guest-web/.env.example apps/guest-web/.env
 ```
 
-Fill `.env`. Required values:
+Fill `.env`. Leave secret values blank in git. Required for a local boot:
 
 - `DB_PASSWORD` at least 12 characters
 - `JWT_SECRET` at least 32 characters, not a known placeholder
 - `JWT_EXPIRES_IN=15m` and `REFRESH_EXPIRES_IN=7d`
-- `SESSION_STORE=redis` and `REDIS_URL=redis://127.0.0.1:6379`, or `SESSION_STORE=postgres` when staff sessions should live in the same database
-- `DB_SSL=true` when the database requires TLS
-- `CORS_ORIGINS` must list the staff and guest origins, never `*`
+- `SESSION_STORE=redis` and `REDIS_URL=redis://127.0.0.1:6379`, or `SESSION_STORE=postgres`
+- `CORS_ORIGINS` listing the staff and guest origins, never `*`
 - `TAX_ROOM_BASIS_POINTS` and `MAX_DISCOUNT_BASIS_POINTS`
 - `PROPERTY_TIMEZONE=Asia/Kolkata`
-- `SEED_ADMIN_PASSWORD`, `SEED_DESK_PASSWORD`, `SEED_MANAGER_PASSWORD`, and `SEED_HOUSEKEEPING_PASSWORD`, each at least 12 characters, when seeding
-- `SEED_INTEGRATION_PASSWORD` at least 12 characters when running the integration test
+- Seed passwords at least 12 characters when `SEED_ENABLED=true`: `SEED_ADMIN_PASSWORD`, `SEED_DESK_PASSWORD`, `SEED_MANAGER_PASSWORD`, `SEED_HOUSEKEEPING_PASSWORD`. Optional `SEED_KITCHEN_PASSWORD` adds `kitchen@blueberryhillsmunnar.in`
+- `SEED_INTEGRATION_PASSWORD` when running the integration test
 
-Set `VITE_API_URL=http://localhost:4000` in both web apps for local development. Open the staff site at `http://localhost:5173` so the session cookie stays on the same site as the API.
+Set `VITE_API_URL=http://localhost:4000` in the web apps. Open the staff site at `http://localhost:5173` so the session cookie stays on the same site as the API.
 
-The hosted staff site at `https://app.blueberryhillsmunnar.in` leaves `VITE_API_URL` empty and calls `/api/v1` on the same host. The Vercel build compiles the Nest API and rewrites `/api/v1/*` to that function, including nested routes such as `/api/v1/auth/login`. Production needs `NODE_ENV=production`, `DB_SYNCHRONIZE=false`, `DB_SSL=true`, `SESSION_STORE=postgres` unless a hosted Redis URL is configured, a `JWT_SECRET`, and `CORS_ORIGINS` that includes `https://app.blueberryhillsmunnar.in`. Those values stay in the deployment environment. They are not committed.
-
-Create the database, then:
+Start Postgres and Redis, create the database, then:
 
 ```bash
+docker compose up -d postgres redis
 # local development can use DB_SYNCHRONIZE=true
 pnpm --filter @blueberry/api-core seed
 pnpm dev
@@ -85,73 +259,45 @@ pnpm dev
 | App | URL |
 | --- | --- |
 | API health | http://127.0.0.1:4000/api/v1/health |
-| Staff admin | http://localhost:5173 |
-| Guest site | http://localhost:5174 |
+| Staff desk | http://localhost:5173 |
+| In-repo guest UI | http://localhost:5174 |
 
-### Demo accounts
+### Demo accounts (local seed only)
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Super admin | `hannah.h@example.com` | value of `SEED_ADMIN_PASSWORD` |
-| Front desk | `zara.a@example.net` | value of `SEED_DESK_PASSWORD` |
-| Manager | `vicki@example.com` | value of `SEED_MANAGER_PASSWORD` |
-| Housekeeping | `fiona.g@example.net` | value of `SEED_HOUSEKEEPING_PASSWORD` |
+| Super admin | value of `SEED_ADMIN_EMAIL` (example: `hannah.h@example.com`) | `SEED_ADMIN_PASSWORD` |
+| Front desk | `zara.a@example.net` | `SEED_DESK_PASSWORD` |
+| Manager | `vicki@example.com` | `SEED_MANAGER_PASSWORD` |
+| Housekeeping | `fiona.g@example.net` | `SEED_HOUSEKEEPING_PASSWORD` |
+| Kitchen (optional) | `kitchen@blueberryhillsmunnar.in` | `SEED_KITCHEN_PASSWORD` |
 
-Passwords are at least 12 characters. They live only in the local or deployment environment. They are not stored in git. Seeding stays off unless `SEED_ENABLED=true`. Production seeding also requires the one-time `SEED_ALLOW_PRODUCTION=true` override, and that override should not be left enabled.
+Passwords live only in the local or deployment environment. Seeding stays off unless `SEED_ENABLED=true`. Production seeding also requires the one-time `SEED_ALLOW_PRODUCTION=true` override; do not leave that override enabled.
 
-## Accounts, sign-in, and website content
-
-Apply `apps/api-core/src/database/migrations/1740000000009-GuestAccountsCms.ts` before deploying this API. It adds `guest_accounts`, `guest_account_events`, `site_content_revisions`, `api_rate_limits`, and the link columns on `users`, `bookings`, and `site_contents`. The new tables have row level security on and are reachable only through the API.
-
-- Supabase Auth holds guest and staff identities. The API verifies Supabase access tokens against `SUPABASE_JWKS_URL`.
-- `GET /api/v1/public/auth-config` lists only the providers enabled in Supabase Auth: Google and Microsoft (Azure).
-- Staff roles stay in the `users` table. `POST /api/v1/auth/supabase` opens a staff session only for a staff account linked to that Supabase user. The first social sign-in asks for the existing staff password once.
-- With `SUPABASE_SECRET_KEY` set, staff passwords move into Supabase Auth on creation or on the next successful password sign-in.
-- Guest routes under `/api/v1/account` accept only a Supabase bearer token and only touch bookings owned by that account.
-- Website content is edited at `/guest-site` in the staff desk, with drafts, publishing, and revision history under `/api/v1/site`.
-- Set the same `PUBLIC_SITE_API_KEY` on this API and on the public site's server function. Then `PUBLIC_API_REQUIRE_GATEWAY=true` limits `/public` and `/account` traffic to that function.
-
-Supabase Auth redirect URLs: `https://app.blueberryhillsmunnar.in/auth/callback`, `https://blueberryhillsmunnar.in/auth/callback`, and `https://www.blueberryhillsmunnar.in/auth/callback`.
+The publishable Supabase key in `.env.example` is meant for browsers. `SUPABASE_SECRET_KEY`, database passwords, JWT material, and seed passwords stay blank in git.
 
 ## Security controls that are implemented
 
 - Staff passwords hashed with bcrypt (12 rounds)
 - Short-lived staff JWT in an httpOnly `SameSite=Strict` cookie, plus a rotating refresh cookie
-- Redis session id; logout, role change, password change, and account removal revoke the session
+- Session id in Redis or Postgres; logout, role change, password change, and account removal revoke the session
 - CSRF header required for cookie-authenticated staff mutations
-- Deny-by-default route guard: a staff route needs a role, a capability, or an explicit authenticated marker
-- Capability map for front desk, housekeeping, kitchen, manager, owner
-- Property id stored on users, rooms, guests, bookings, folios, and notifications
-- Desk report, payment list, staff directory, room lists, guest lists, and the public room catalog read only the active property
-- Zod schemas on login, reservation create/quote/update, staff availability, and public availability, quote, booking, and confirmation lookup; invalid types are rejected
-- Guest names, phones, and request notes are stripped of markup and control characters; values that look like card numbers are rejected
-- class-validator remains on other DTOs with implicit conversion turned off
+- Deny-by-default route guard and a capability map (front desk, housekeeping, kitchen, manager, owner)
+- Property id on users, rooms, guests, bookings, folios, and notifications; desk lists stay on the active property
+- Zod schemas on login, reservation create/quote/update, staff availability, public stay calls, guest account calls, and site drafts
+- Guest names, phones, and request notes stripped of markup and control characters; values that look like card numbers are rejected
 - Login limited to 5 attempts a minute; public booking limited to 8 a minute; public quote and lookup limited to 20 a minute
 - Helmet headers, explicit CORS origins, parameterized TypeORM queries
-- Integer paise for stay quotes and folio lines; receipts reject values that look like card numbers
-- Folio lines are append-only; payments post as folio lines
+- Integer paise for stay quotes and folio lines; folio lines are append-only; payments post as folio lines
 - Outbox rows written in the same transaction as reservation, check-in, check-out, and payment
 - `.env` is gitignored; only `.env.example` is committed
 
-Not in this slice: hosted card fields, MFA, guest magic-link auth, WAF, SIEM, production secret manager.
+Not in this slice: hosted card fields, MFA, WAF, SIEM, a production secret manager, Apple sign-in, or SAML.
 
-## Tests
+See [SECURITY.md](SECURITY.md) to report a vulnerability.
 
-```bash
-pnpm --filter @blueberry/api-core test
-pnpm --filter admin-panel test
-```
+## Contributing
 
-Unit tests cover money, reservation transitions, and capability deny paths, plus the existing guest/room/report specs.
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
 
-Integration test (needs Postgres, Redis, a filled `.env`, and `SEED_INTEGRATION_PASSWORD`):
-
-```bash
-RUN_INTEGRATION=true pnpm --filter @blueberry/api-core test:integration
-```
-
-That test signs in a front-desk user and creates a reservation, then reads the folio.
-
-## Later scale
-
-Kafka, a CDC product such as Debezium, and extraction of kitchen realtime or the payments adapter stay deferred until load requires them. The warehouse projection in this repository is the Phase 5 read path for the current single-resort volume.
+Kafka, CDC, and a separate kitchen or payments service stay deferred until load requires them. The warehouse projection in this repository is the read path for the current single-resort volume.
