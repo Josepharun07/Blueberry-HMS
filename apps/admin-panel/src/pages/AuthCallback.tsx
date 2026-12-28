@@ -73,7 +73,7 @@ export function AuthCallback() {
         <div className="page-kicker">Blueberry Hills</div>
         <h1 className="page-title">{needsLink ? 'Link your staff account' : 'Signing you in'}</h1>
         {error && <div className="banner-error" role="alert">{error}</div>}
-        {busy && !needsLink && <p className="text-sm text-[color:var(--ink-soft)]" role="status">Checking staff access…</p>}
+        {busy && !needsLink && <output className="block text-sm text-[color:var(--ink-soft)]">Checking staff access…</output>}
         {needsLink && (
           <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void exchange(password); }}>
             <p className="text-sm text-[color:var(--ink-soft)]">Enter your staff password once. Next time this sign-in opens the desk directly.</p>

@@ -37,11 +37,12 @@ describe('SupabaseAuthService', () => {
       if (target.endsWith('/settings')) return new Response(JSON.stringify(settings));
       return new Response('{}', { status: 401 });
     });
-    service = new SupabaseAuthService(new ConfigService({
+    const config: Record<string, string> = {
       SUPABASE_URL: URL,
       SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
       SUPABASE_JWKS_URL: `${URL}/auth/v1/.well-known/jwks.json`,
-    }));
+    };
+    service = new SupabaseAuthService({ get: (key: string) => config[key] } as unknown as ConfigService);
   });
 
   afterEach(() => jest.restoreAllMocks());

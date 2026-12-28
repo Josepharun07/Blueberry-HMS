@@ -1,4 +1,4 @@
-import { createServer, type Server } from 'node:http';
+import { createServer, type IncomingMessage, type Server } from 'node:http';
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { INestApplication } from '@nestjs/common';
@@ -16,7 +16,7 @@ run('guest accounts, staff Supabase sign-in, and website CMS', () => {
   const users = new Map<string, { id: string; email: string; password: string; email_confirmed_at: string }>();
   const tag = randomUUID().slice(0, 8);
   const staffEmail = `staff-${tag}@example.com`;
-  const staffPassword = 'Integration-Pass-2026';
+  const staffPassword = `Integration-${randomUUID()}`;
   let roomId = '';
 
   const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
@@ -27,7 +27,7 @@ run('guest accounts, staff Supabase sign-in, and website CMS', () => {
     })}`;
     return `${body}.${sign('sha256', Buffer.from(body), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
   };
-  const addUser = (email: string, password = 'Guest-Pass-2026') => {
+  const addUser = (email: string, password: string = randomUUID()) => {
     const user = { id: randomUUID(), email, password, email_confirmed_at: new Date().toISOString() };
     users.set(email, user);
     return user;
@@ -37,36 +37,38 @@ run('guest accounts, staff Supabase sign-in, and website CMS', () => {
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
 
   beforeAll(async () => {
+    const findById = (id: string) => [...users.values()].find((item) => item.id === id);
+    const routes: Array<[string, (body: Record<string, string>, req: IncomingMessage) => [number, unknown?]]> = [
+      ['jwks.json', () => [200, { keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'ES256' }] }]],
+      ['/settings', () => [200, { external: { email: true, google: true } }]],
+      ['/token', (body) => {
+        const user = users.get(body.email);
+        return user?.password === body.password ? [200, { access_token: tokenFor(user), user }] : [400];
+      }],
+      ['/user', (_body, req) => {
+        const claims = JSON.parse(Buffer.from(String(req.headers.authorization).split('.')[1], 'base64url').toString());
+        const user = findById(claims.sub);
+        return user ? [200, user] : [401];
+      }],
+      ['/admin/users', (body) => (users.has(body.email) ? [422] : [200, addUser(body.email, body.password)])],
+    ];
+    const updateUser = (id: string, body: Record<string, string>): [number, unknown?] => {
+      const user = findById(id);
+      if (!user) return [404];
+      user.password = body.password;
+      return [200, user];
+    };
     auth = createServer(async (req, res) => {
       let raw = '';
       for await (const chunk of req) raw += chunk;
       const body = raw ? JSON.parse(raw) : {};
-      const send = (status: number, data: unknown = {}) => {
-        res.writeHead(status, { 'content-type': 'application/json' });
-        res.end(JSON.stringify(data));
-      };
       const path = (req.url ?? '').split('?')[0];
-      if (path.endsWith('jwks.json')) return send(200, { keys: [{ ...publicKey.export({ format: 'jwk' }), kid: 'test', alg: 'ES256' }] });
-      if (path.endsWith('/settings')) return send(200, { external: { email: true, google: true } });
-      if (path.endsWith('/token')) {
-        const user = users.get(body.email);
-        return user && user.password === body.password ? send(200, { access_token: tokenFor(user), user }) : send(400);
-      }
-      if (path.endsWith('/user')) {
-        const claims = JSON.parse(Buffer.from(String(req.headers.authorization).split('.')[1], 'base64url').toString());
-        const user = [...users.values()].find((item) => item.id === claims.sub);
-        return user ? send(200, user) : send(401);
-      }
-      if (path.endsWith('/admin/users')) {
-        return users.has(body.email) ? send(422) : send(200, addUser(body.email, body.password));
-      }
-      if (path.includes('/admin/users/')) {
-        const user = [...users.values()].find((item) => path.endsWith(item.id));
-        if (!user) return send(404);
-        user.password = body.password;
-        return send(200, user);
-      }
-      return send(200);
+      const route = routes.find(([suffix]) => path.endsWith(suffix));
+      let result: [number, unknown?] = [200];
+      if (route) result = route[1](body, req);
+      else if (path.includes('/admin/users/')) result = updateUser(path.split('/').pop() ?? '', body);
+      res.writeHead(result[0], { 'content-type': 'application/json' });
+      res.end(JSON.stringify(result[1] ?? {}));
     });
     await new Promise<void>((resolve) => auth.listen(0, '127.0.0.1', resolve));
     issuer = `http://127.0.0.1:${(auth.address() as AddressInfo).port}`;
@@ -133,9 +135,9 @@ run('guest accounts, staff Supabase sign-in, and website CMS', () => {
   });
 
   it('links a staff member only after the staff password is proven', async () => {
-    const social = addUser(staffEmail, 'Social-Only-2026');
+    const social = addUser(staffEmail, randomUUID());
     await api().post('/api/v1/auth/supabase').set(as(social)).send({}).expect(409);
-    await api().post('/api/v1/auth/supabase').set(as(social)).send({ staffPassword: 'wrong-password' }).expect(401);
+    await api().post('/api/v1/auth/supabase').set(as(social)).send({ staffPassword: randomUUID() }).expect(401);
     const linked = await api().post('/api/v1/auth/supabase').set(as(social)).send({ staffPassword }).expect(201);
     expect(linked.body.user.role).toBe('MANAGER');
     await api().post('/api/v1/auth/supabase').set(as(social)).send({}).expect(201);

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { apiFetch } from '../lib/api/http';
 import { PageSkeleton } from '../components/common/PageSkeleton';
@@ -160,8 +160,8 @@ export function GuestSitePage() {
     setNotice('');
     try {
       setNotice(await work());
-    } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'The website could not be updated');
+    } catch (error_) {
+      setError(error_ instanceof Error ? error_.message : 'The website could not be updated');
     } finally {
       setBusy(false);
     }
@@ -225,11 +225,9 @@ export function GuestSitePage() {
     />
   );
 
-  const status = dirty
-    ? 'Unsaved changes'
-    : state.hasUnpublishedChanges
-      ? 'Draft not published'
-      : `Live · version ${state.publishedVersion}`;
+  let status = `Live · version ${state.publishedVersion}`;
+  if (dirty) status = 'Unsaved changes';
+  else if (state.hasUnpublishedChanges) status = 'Draft not published';
 
   return (
     <div className="page">
@@ -462,9 +460,19 @@ export function GuestSitePage() {
   );
 }
 
-function Preview({ draft }: { draft: SiteDraft }) {
+function keyed(items: Item[]) {
+  const seen = new Map<string, number>();
+  return items.map((item) => {
+    const base = `${item.title}|${item.body}`;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return { item, key: `${base}#${count}` };
+  });
+}
+
+function Preview({ draft }: Readonly<{ draft: SiteDraft }>) {
   const shown = (id: string) => !draft.hiddenSections.includes(id);
-  const image = /^https:\/\//.test(draft.heroImageUrl) ? draft.heroImageUrl : '';
+  const image = draft.heroImageUrl.startsWith('https://') ? draft.heroImageUrl : '';
   return (
     <div className="overflow-hidden rounded-xl border border-[#d3e2ef] bg-[#f4f8fc] text-[#0c2744]">
       {draft.announcement && <div className="bg-[#1a4f8b] px-3 py-1.5 text-center text-xs text-white">{draft.announcement}</div>}
@@ -481,11 +489,11 @@ function Preview({ draft }: { draft: SiteDraft }) {
         {shown('about') && <div><div className="font-serif text-lg">{draft.aboutTitle}</div><p className="text-[#3d5a73]">{draft.aboutBody}</p></div>}
         {shown('highlights') && draft.highlights.length > 0 && (
           <div className="grid grid-cols-2 gap-2">
-            {draft.highlights.map((item, index) => <div key={index} className="rounded-lg bg-white p-2 font-medium">{item.title}</div>)}
+            {keyed(draft.highlights).map(({ item, key }) => <div key={key} className="rounded-lg bg-white p-2 font-medium">{item.title}</div>)}
           </div>
         )}
         {shown('rooms') && <div className="font-serif text-lg">{draft.roomsTitle || 'Choose a room type'}</div>}
-        {draft.sections.map((item, index) => <div key={index} className="font-serif text-lg">{item.title}</div>)}
+        {keyed(draft.sections).map(({ item, key }) => <div key={key} className="font-serif text-lg">{item.title}</div>)}
         {shown('gallery') && draft.gallery.length > 0 && <div>{draft.galleryTitle || 'Gallery'} · {draft.gallery.length} photos</div>}
         {shown('faq') && draft.faqs.length > 0 && <div>{draft.faqTitle || 'Good to know'} · {draft.faqs.length} questions</div>}
         <div className="font-serif text-lg">{draft.bookingTitle || 'Find an open room'}</div>
@@ -495,7 +503,7 @@ function Preview({ draft }: { draft: SiteDraft }) {
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({ title, children }: Readonly<{ title: string; children: ReactNode }>) {
   return (
     <section className="card space-y-3">
       <h2 className="text-lg">{title}</h2>
@@ -504,36 +512,44 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Thumb({ url }: { url: string }) {
+function Thumb({ url }: Readonly<{ url: string }>) {
   if (!/^https:\/\/[^\s]+$/.test(url)) return null;
   return <img src={url} alt="" className="h-28 w-48 rounded-lg object-cover" loading="lazy" referrerPolicy="no-referrer" />;
 }
 
-function ListEditor<T extends object>({ name, items, max, empty, onChange, render }: {
+function ListEditor<T extends object>({ name, items, max, empty, onChange, render }: Readonly<{
   name: string;
   items: T[];
   max: number;
   empty: T;
   onChange: (items: T[]) => void;
   render: (item: T, index: number, update: (patch: Partial<T>) => void) => ReactNode;
-}) {
+}>) {
+  const keys = useRef<string[]>([]);
+  while (keys.current.length < items.length) keys.current.push(crypto.randomUUID());
+  keys.current.length = items.length;
   const move = (index: number, by: number) => {
     const next = [...items];
     const [item] = next.splice(index, 1);
     next.splice(index + by, 0, item);
+    const [key] = keys.current.splice(index, 1);
+    keys.current.splice(index + by, 0, key);
     onChange(next);
   };
   return (
     <div className="space-y-3">
       {items.length === 0 && <p className="text-sm text-[color:var(--ink-soft)]">Nothing here yet.</p>}
       {items.map((item, index) => (
-        <div key={index} className="space-y-2 rounded-lg border border-black/10 p-3">
+        <div key={keys.current[index]} className="space-y-2 rounded-lg border border-black/10 p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{name} {index + 1}</span>
             <div className="flex gap-1">
               <button type="button" className="btn !px-2" aria-label={`Move ${name} ${index + 1} up`} disabled={index === 0} onClick={() => move(index, -1)}><ArrowUp size={14} /></button>
               <button type="button" className="btn !px-2" aria-label={`Move ${name} ${index + 1} down`} disabled={index === items.length - 1} onClick={() => move(index, 1)}><ArrowDown size={14} /></button>
-              <button type="button" className="btn !px-2" aria-label={`Remove ${name} ${index + 1}`} onClick={() => onChange(items.filter((_, i) => i !== index))}><Trash2 size={14} /></button>
+              <button type="button" className="btn !px-2" aria-label={`Remove ${name} ${index + 1}`} onClick={() => {
+                keys.current.splice(index, 1);
+                onChange(items.filter((_, i) => i !== index));
+              }}><Trash2 size={14} /></button>
             </div>
           </div>
           {render(item, index, (patch) => onChange(items.map((row, i) => (i === index ? { ...row, ...patch } : row))))}
@@ -546,7 +562,7 @@ function ListEditor<T extends object>({ name, items, max, empty, onChange, rende
   );
 }
 
-function ItemList({ name, items, max, titleMax, bodyMax, titleLabel = 'Title', bodyLabel = 'Text', onChange }: {
+function ItemList({ name, items, max, titleMax, bodyMax, titleLabel = 'Title', bodyLabel = 'Text', onChange }: Readonly<{
   name: string;
   items: Item[];
   max: number;
@@ -555,7 +571,7 @@ function ItemList({ name, items, max, titleMax, bodyMax, titleLabel = 'Title', b
   titleLabel?: string;
   bodyLabel?: string;
   onChange: (items: Item[]) => void;
-}) {
+}>) {
   return (
     <ListEditor
       name={name}
@@ -573,7 +589,7 @@ function ItemList({ name, items, max, titleMax, bodyMax, titleLabel = 'Title', b
   );
 }
 
-function Field({ id, label, value, onChange, hint, max, area, required }: {
+function Field({ id, label, value, onChange, hint, max, area, required }: Readonly<{
   id: string;
   label: string;
   value: string;
@@ -582,7 +598,7 @@ function Field({ id, label, value, onChange, hint, max, area, required }: {
   max: number;
   area?: boolean;
   required?: boolean;
-}) {
+}>) {
   const props = { id, value, maxLength: max, required };
   return (
     <div>

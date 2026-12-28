@@ -22,6 +22,17 @@ export const PROVIDER_LABELS: Record<SocialProvider, string> = {
 let client: SupabaseClient | null = null;
 let loading: Promise<{ config: AuthConfig; supabase: SupabaseClient } | null> | null = null;
 
+function authOrigin(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    const local = url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname);
+    return url.protocol === 'https:' || local ? url.origin : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Loads the sign-in providers that are switched on in Supabase Auth. */
 export function loadStaffAuth() {
   loading ??= (async () => {
@@ -29,7 +40,7 @@ export function loadStaffAuth() {
       const response = await fetch(getApiUrl('/api/v1/public/auth-config'));
       if (!response.ok) return null;
       const config = (await response.json()) as AuthConfig;
-      const url = config.supabaseUrl;
+      const url = authOrigin(config.supabaseUrl);
       const key = config.publishableKey;
       if (!config.enabled || !url || !key) return null;
       client ??= createClient(url, key, {

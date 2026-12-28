@@ -137,7 +137,7 @@ export function Login() {
           <div className="mt-6 space-y-2">
             <div className="flex items-center gap-3 text-xs text-[color:var(--ink-soft)]">
               <span className="h-px flex-1 bg-black/10" />
-              or
+              <span>or</span>
               <span className="h-px flex-1 bg-black/10" />
             </div>
             {providers.map((provider) => (

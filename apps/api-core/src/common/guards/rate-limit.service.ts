@@ -6,6 +6,8 @@ import { DataSource } from 'typeorm';
 /** Fixed-window counters in Postgres, so limits hold across serverless instances. */
 @Injectable()
 export class RateLimitService {
+  private calls = 0;
+
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
 
   async consume(scope: string, subject: string, limit: number, windowSeconds: number): Promise<void> {
@@ -19,7 +21,8 @@ export class RateLimitService {
        RETURNING hits`,
       [bucket, windowSeconds],
     )) as Array<{ hits: number }>;
-    if (Math.random() < 0.01) {
+    this.calls += 1;
+    if (this.calls % 100 === 1) {
       await this.dataSource.query(`DELETE FROM api_rate_limits WHERE reset_at < now() - interval '1 hour'`);
     }
     if ((rows[0]?.hits ?? 0) > limit) {

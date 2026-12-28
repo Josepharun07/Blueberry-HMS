@@ -54,7 +54,7 @@ const SETTINGS_TTL_MS = 60_000;
 
 export function bearerToken(header: unknown): string | null {
   if (typeof header !== 'string') return null;
-  const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i.exec(header.trim());
+  const match = /^Bearer ([\w-]+\.[\w-]+\.[\w-]+)$/i.exec(header.trim());
   if (!match || match[1].length > 8192) return null;
   return match[1];
 }
@@ -99,7 +99,7 @@ export class SupabaseAuthService {
 
     if (header.alg === 'ES256' || header.alg === 'RS256') {
       const key = await this.signingKey(header.kid);
-      if (!key || key.alg !== header.alg) throw invalid();
+      if (key?.alg !== header.alg) throw invalid();
       const data = Buffer.from(`${headerPart}.${payloadPart}`);
       const signature = Buffer.from(signaturePart, 'base64url');
       const ok = header.alg === 'ES256'
@@ -123,7 +123,7 @@ export class SupabaseAuthService {
   /** Asks Supabase Auth for the live user record and reports whether its email is confirmed. */
   async confirmedEmail(identity: SupabaseIdentity): Promise<string | null> {
     const user = await this.fetchUser(identity.token);
-    if (user.id !== identity.id || !user.email || !user.email_confirmed_at) return null;
+    if (user.id !== identity.id || !user.email_confirmed_at || !user.email) return null;
     return user.email.toLowerCase();
   }
 
@@ -261,14 +261,8 @@ export class SupabaseAuthService {
     }
     const next = new Map<string, { key: KeyObject; alg: string }>();
     for (const jwk of body.keys ?? []) {
-      if (!jwk.kid) continue;
-      const alg = jwk.alg ?? (jwk.kty === 'EC' ? 'ES256' : jwk.kty === 'RSA' ? 'RS256' : '');
-      if (alg !== 'ES256' && alg !== 'RS256') continue;
-      try {
-        next.set(jwk.kid, { key: createPublicKey({ key: jwk, format: 'jwk' }), alg });
-      } catch {
-        // Skip keys this runtime cannot read.
-      }
+      const entry = readKey(jwk);
+      if (entry && jwk.kid) next.set(jwk.kid, entry);
     }
     this.keys = next;
     this.keysFetchedAt = Date.now();
@@ -294,6 +288,18 @@ export class SupabaseAuthService {
     } catch {
       throw new ServiceUnavailableException('Sign-in service is unavailable');
     }
+  }
+}
+
+const KEY_ALGORITHMS: Record<string, string> = { EC: 'ES256', RSA: 'RS256' };
+
+function readKey(jwk: JsonWebKey & { alg?: string }) {
+  const alg = jwk.alg ?? KEY_ALGORITHMS[jwk.kty ?? ''];
+  if (alg !== 'ES256' && alg !== 'RS256') return null;
+  try {
+    return { key: createPublicKey({ key: jwk, format: 'jwk' }), alg };
+  } catch {
+    return null;
   }
 }
 

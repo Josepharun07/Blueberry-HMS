@@ -61,7 +61,7 @@ export class AuthService {
       .where('user.email = :email', { email: loginDto.email })
       .getOne();
 
-    if (!user || user.status !== UserStatus.ACTIVE || user.role === UserRole.GUEST) {
+    if (user?.status !== UserStatus.ACTIVE || user.role === UserRole.GUEST) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -106,7 +106,7 @@ export class AuthService {
         .where('LOWER(user.email) = :email', { email })
         .getOne()
       : null;
-    if (!candidate || candidate.status !== UserStatus.ACTIVE || candidate.role === UserRole.GUEST || candidate.supabaseUserId) {
+    if (candidate?.status !== UserStatus.ACTIVE || candidate.role === UserRole.GUEST || candidate.supabaseUserId) {
       throw new ForbiddenException('This account does not have staff access');
     }
     if (!staffPassword) {
@@ -176,7 +176,7 @@ export class AuthService {
     const nextRefresh = randomBytes(32).toString('hex');
     const session = await this.sessions.rotate(refreshToken, { csrf, refreshToken: nextRefresh });
     const user = await this.userService.findOne(session.userId);
-    if (!user || user.status !== UserStatus.ACTIVE || user.role === UserRole.GUEST) {
+    if (user?.status !== UserStatus.ACTIVE || user.role === UserRole.GUEST) {
       await this.sessions.revokeSid(session.sid);
       throw new UnauthorizedException('Session expired');
     }

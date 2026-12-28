@@ -146,12 +146,7 @@ export class UserService {
 
     const emailChanged = !!next.email && next.email !== user.email;
     Object.assign(user, next);
-    if (user.supabaseUserId && emailChanged) {
-      user.supabaseUserId = null;
-      user.supabasePasswordSynced = false;
-    } else if (user.supabaseUserId && updateUserDto.password) {
-      user.supabasePasswordSynced = (await this.supabase?.setPassword(user.supabaseUserId, updateUserDto.password)) ?? false;
-    }
+    await this.syncSupabaseLink(user, emailChanged, updateUserDto.password);
     const saved = await this.userRepository.save(user);
     if (updateUserDto.role || updateUserDto.password || updateUserDto.status) {
       await this.revokeSessions(saved.id);
@@ -176,6 +171,16 @@ export class UserService {
     await this.userRepository.softRemove(user);
     await this.revokeSessions(id);
     this.logger.audit('STAFF_ACCOUNT_REMOVED', actorId ?? 'system', { userId: id });
+  }
+
+  private async syncSupabaseLink(user: User, emailChanged: boolean, password?: string) {
+    if (!user.supabaseUserId) return;
+    if (emailChanged) {
+      user.supabaseUserId = null;
+      user.supabasePasswordSynced = false;
+    } else if (password) {
+      user.supabasePasswordSynced = (await this.supabase?.setPassword(user.supabaseUserId, password)) ?? false;
+    }
   }
 
   private async revokeSessions(userId: string): Promise<void> {
