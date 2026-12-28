@@ -135,14 +135,15 @@ run('guest accounts, staff Supabase sign-in, and website CMS', () => {
   });
 
   it('links a staff member only after the staff password is proven', async () => {
-    const social = addUser(staffEmail, randomUUID());
+    const socialPassword = randomUUID();
+    const social = addUser(staffEmail, socialPassword);
     await api().post('/api/v1/auth/supabase').set(as(social)).send({}).expect(409);
     await api().post('/api/v1/auth/supabase').set(as(social)).send({ staffPassword: randomUUID() }).expect(401);
     const linked = await api().post('/api/v1/auth/supabase').set(as(social)).send({ staffPassword }).expect(201);
     expect(linked.body.user.role).toBe('MANAGER');
     await api().post('/api/v1/auth/supabase').set(as(social)).send({}).expect(201);
     await api().post('/api/v1/auth/login').send({ email: staffEmail, password: staffPassword }).expect(201);
-    await api().post('/api/v1/auth/login').send({ email: staffEmail, password: 'Social-Only-2026' }).expect(401);
+    await api().post('/api/v1/auth/login').send({ email: staffEmail, password: socialPassword }).expect(401);
   });
 
   it('publishes and restores website revisions', async () => {

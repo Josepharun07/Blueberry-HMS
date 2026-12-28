@@ -277,7 +277,7 @@ export class BookingsService {
     return booking;
   }
 
-  async update(id: string, dto: UpdateBookingDto, actor: DeskActor, guard?: (booking: Booking) => void): Promise<Booking> {
+  update(id: string, dto: UpdateBookingDto, actor: DeskActor, guard?: (booking: Booking) => void): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
       const booking = await manager.findOne(Booking, {
         where: { id },
@@ -510,7 +510,7 @@ export class BookingsService {
     });
   }
 
-  async cancel(id: string, actor: DeskActor, guard?: (booking: Booking) => void): Promise<Booking> {
+  cancel(id: string, actor: DeskActor, guard?: (booking: Booking) => void): Promise<Booking> {
     return this.dataSource.transaction(async (manager) => {
       const booking = await this.lockBooking(manager, id, actor.propertyId);
       guard?.(booking);
