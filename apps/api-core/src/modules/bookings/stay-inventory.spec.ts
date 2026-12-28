@@ -28,6 +28,11 @@ describe('stay inventory occupancy', () => {
     ).toBe(false);
   });
 
+  it('releases a hold at the exact expiry instant and accepts a Date value', () => {
+    expect(stayOccupiesInventory({ status: BookingStatus.PENDING, holdExpiresAt: now }, now)).toBe(false);
+    expect(stayOccupiesInventory({ status: BookingStatus.PENDING, holdExpiresAt: new Date('2026-12-27T10:00:00.001Z') }, now)).toBe(true);
+  });
+
   it('sets a one-day public hold and names the occupancy predicate', () => {
     expect(publicHoldExpiresAt(now).toISOString()).toBe('2026-12-28T10:00:00.000Z');
     expect(occupyingStaySql('booking')).toContain('hold_expires_at');

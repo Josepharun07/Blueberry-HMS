@@ -33,4 +33,39 @@ describe('guestBookingActions', () => {
       .toMatchObject({ holdExpired: true, canEditRequests: false, canCancel: false });
     expect(guestBookingActions({ ...base, status: BookingStatus.CHECKED_IN }, '2027-01-01', now).canEditRequests).toBe(false);
   });
+
+  it('treats a hold that expires at the current instant as expired', () => {
+    expect(guestBookingActions({ ...base, holdExpiresAt: now }, '2027-01-01', now).holdExpired).toBe(true);
+  });
+
+  it('keeps a pending hold with no expiry open', () => {
+    expect(guestBookingActions({ ...base, holdExpiresAt: null }, '2027-01-01', now)).toMatchObject({
+      holdExpired: false, canEditRequests: true, canCancel: true,
+    });
+  });
+
+  it('allows changes on the check-in day and blocks a past check-in', () => {
+    expect(guestBookingActions(base, '2027-01-10', now).canCancel).toBe(true);
+    expect(guestBookingActions(base, '2027-01-11', now)).toMatchObject({ canEditRequests: false, canCancel: false, canChangeStay: false });
+  });
+
+  it('blocks an online date change when a discount was applied', () => {
+    const actions = guestBookingActions({ ...base, discountAmount: '250.00' }, '2027-01-01', now);
+    expect(actions.canChangeStay).toBe(false);
+    expect(actions.canCancel).toBe(true);
+  });
+
+  it('blocks cancellation after any payment, including a confirmed paid stay', () => {
+    expect(guestBookingActions({ ...base, status: BookingStatus.CONFIRMED, paidAmount: '1.00', holdExpiresAt: null }, '2027-01-01', now).canCancel).toBe(false);
+  });
+
+  it.each([BookingStatus.CHECKED_OUT, BookingStatus.CANCELLED, BookingStatus.NO_SHOW])('closes a %s stay', (status) => {
+    expect(guestBookingActions({ ...base, status, holdExpiresAt: null }, '2027-01-01', now)).toMatchObject({
+      canEditRequests: false, canChangeStay: false, canCancel: false, holdExpired: false,
+    });
+  });
+
+  it('reads a hold expiry stored as a string', () => {
+    expect(guestBookingActions({ ...base, holdExpiresAt: '2026-12-31T00:00:00Z' }, '2027-01-01', now).holdExpired).toBe(true);
+  });
 });

@@ -1,5 +1,5 @@
 import { siteContentSchema, sitePublishSchema } from '../../common/validation/schemas';
-import { DEFAULT_SITE_CONTENT, normalizeSiteContent } from './site-content';
+import { DEFAULT_SITE_CONTENT, cleanSiteText, normalizeSiteContent } from './site-content';
 
 describe('site content', () => {
   const legacy = {
@@ -31,5 +31,20 @@ describe('site content', () => {
   it('accepts an empty publish body', () => {
     expect(sitePublishSchema.parse(undefined)).toEqual({});
     expect(sitePublishSchema.parse({})).toEqual({});
+  });
+
+  it('strips control characters and trims saved text', () => {
+    expect(cleanSiteText('  Hill\u0007 stay  ')).toBe('Hill stay');
+  });
+
+  it('deduplicates hidden sections and keeps an explicit empty announcement', () => {
+    const content = normalizeSiteContent({
+      ...legacy,
+      announcement: '  Offer\u0001  ',
+      hiddenSections: ['faq', 'faq', 'rooms'],
+    });
+    expect(content.announcement).toBe('Offer');
+    expect(content.hiddenSections).toEqual(['faq', 'rooms']);
+    expect(content.gallery).toEqual([]);
   });
 });

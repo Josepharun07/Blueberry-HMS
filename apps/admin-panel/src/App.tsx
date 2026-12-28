@@ -8,6 +8,9 @@ import { useAuthStore } from './lib/store/authStore';
 import { apiFetch } from './lib/api/http';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PageSkeleton } from './components/common/PageSkeleton';
+import { RequireRole } from './components/common/RequireRole';
+import { canManage, canUseDesk, canUseKitchen, canUseRooms } from './lib/roles';
+import { OfflineBanner } from './components/common/OfflineBanner';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
 const Bookings = lazy(() => import('./pages/Bookings').then((module) => ({ default: module.Bookings })));
@@ -28,6 +31,7 @@ const NightAuditPage = lazy(() => import('./pages/NightAuditPage').then((module)
 const PurchasingPage = lazy(() => import('./pages/PurchasingPage').then((module) => ({ default: module.PurchasingPage })));
 const SearchPage = lazy(() => import('./pages/SearchPage').then((module) => ({ default: module.SearchPage })));
 const InsightsPage = lazy(() => import('./pages/InsightsPage').then((module) => ({ default: module.InsightsPage })));
+const NotFoundPage = lazy(() => import('./pages/ErrorPages').then((module) => ({ default: module.NotFoundPage })));
 const GuestSitePage = lazy(() => import('./pages/GuestSitePage').then((module) => ({ default: module.GuestSitePage })));
 
 const queryClient = new QueryClient({
@@ -73,6 +77,7 @@ function PrivateRoute({ children }: { children: React.ReactNode }) {
 export default function App() {
   return (
     <ErrorBoundary>
+      <OfflineBanner />
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
           <Suspense fallback={<PageSkeleton variant="shell" label="Opening the page" />}>
@@ -87,26 +92,27 @@ export default function App() {
                 }
               >
                 <Route path="/" element={<Dashboard />} />
-                <Route path="/reservations" element={<Bookings />} />
-                <Route path="/reservations/:id" element={<ReservationDetail />} />
+                <Route path="/reservations" element={<RequireRole allow={canUseDesk}><Bookings /></RequireRole>} />
+                <Route path="/reservations/:id" element={<RequireRole allow={canUseDesk}><ReservationDetail /></RequireRole>} />
                 <Route path="/bookings" element={<Navigate to="/reservations" replace />} />
-                <Route path="/rooms" element={<Rooms />} />
-                <Route path="/guests" element={<Guests />} />
-                <Route path="/housekeeping" element={<Housekeeping />} />
-                <Route path="/calendar" element={<CalendarPage />} />
-                <Route path="/check-in" element={<CheckInOut />} />
-                <Route path="/payments" element={<PaymentsPage />} />
+                <Route path="/rooms" element={<RequireRole allow={canUseRooms}><Rooms /></RequireRole>} />
+                <Route path="/guests" element={<RequireRole allow={canUseDesk}><Guests /></RequireRole>} />
+                <Route path="/housekeeping" element={<RequireRole allow={canUseRooms}><Housekeeping /></RequireRole>} />
+                <Route path="/calendar" element={<RequireRole allow={canUseDesk}><CalendarPage /></RequireRole>} />
+                <Route path="/check-in" element={<RequireRole allow={canUseDesk}><CheckInOut /></RequireRole>} />
+                <Route path="/payments" element={<RequireRole allow={canUseDesk}><PaymentsPage /></RequireRole>} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/pos" element={<PosPage />} />
-                <Route path="/kds" element={<KdsPage />} />
-                <Route path="/spa" element={<SpaPage />} />
-                <Route path="/activities" element={<ActivitiesPage />} />
-                <Route path="/night-audit" element={<NightAuditPage />} />
-                <Route path="/purchasing" element={<PurchasingPage />} />
-                <Route path="/search" element={<SearchPage />} />
-                <Route path="/insights" element={<InsightsPage />} />
-                <Route path="/guest-site" element={<GuestSitePage />} />
+                <Route path="/pos" element={<RequireRole allow={canManage}><PosPage /></RequireRole>} />
+                <Route path="/kds" element={<RequireRole allow={canUseKitchen}><KdsPage /></RequireRole>} />
+                <Route path="/spa" element={<RequireRole allow={canUseDesk}><SpaPage /></RequireRole>} />
+                <Route path="/activities" element={<RequireRole allow={canUseDesk}><ActivitiesPage /></RequireRole>} />
+                <Route path="/night-audit" element={<RequireRole allow={canManage}><NightAuditPage /></RequireRole>} />
+                <Route path="/purchasing" element={<RequireRole allow={canManage}><PurchasingPage /></RequireRole>} />
+                <Route path="/search" element={<RequireRole allow={canUseDesk}><SearchPage /></RequireRole>} />
+                <Route path="/insights" element={<RequireRole allow={canManage}><InsightsPage /></RequireRole>} />
+                <Route path="/guest-site" element={<RequireRole allow={canManage}><GuestSitePage /></RequireRole>} />
+                <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
           </Suspense>
