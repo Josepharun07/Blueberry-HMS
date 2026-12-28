@@ -90,8 +90,8 @@ export class SupabaseAuthService {
   }
 
   async verifyAccessToken(token: string | null): Promise<SupabaseIdentity> {
-    if (!this.enabled) throw new ServiceUnavailableException('Account sign-in is not configured');
     if (!token) throw new UnauthorizedException('Sign in to continue');
+    if (!this.enabled) throw new ServiceUnavailableException('Account sign-in is not configured');
 
     const [headerPart, payloadPart, signaturePart] = token.split('.');
     const header = decodeJson<{ alg?: string; kid?: string }>(headerPart);

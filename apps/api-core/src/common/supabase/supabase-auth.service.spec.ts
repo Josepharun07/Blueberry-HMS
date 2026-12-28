@@ -1,5 +1,5 @@
 import { ConfigService } from '@nestjs/config';
-import { UnauthorizedException } from '@nestjs/common';
+import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { bearerToken, SupabaseAuthService } from './supabase-auth.service';
 
@@ -69,6 +69,12 @@ describe('SupabaseAuthService', () => {
     await expect(service.verifyAccessToken(forged)).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(service.verifyAccessToken(token({}, { alg: 'none' }))).rejects.toBeInstanceOf(UnauthorizedException);
     await expect(service.verifyAccessToken(null)).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects a missing token even when account sign-in is not configured', async () => {
+    const unconfigured = new SupabaseAuthService({ get: () => null } as unknown as ConfigService);
+    await expect(unconfigured.verifyAccessToken(null)).rejects.toBeInstanceOf(UnauthorizedException);
+    await expect(unconfigured.verifyAccessToken(token())).rejects.toBeInstanceOf(ServiceUnavailableException);
   });
 
   it('lists only configured providers', async () => {
