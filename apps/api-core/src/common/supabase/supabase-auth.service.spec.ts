@@ -30,7 +30,7 @@ describe('SupabaseAuthService', () => {
   };
 
   beforeEach(() => {
-    settings = { external: { email: true, google: true, apple: false, azure: true }, saml_enabled: false };
+    settings = { external: { email: true, google: true, apple: true, azure: true }, saml_enabled: true };
     jest.spyOn(global, 'fetch').mockImplementation(async (input) => {
       const target = String(input);
       if (target.endsWith('jwks.json')) return new Response(JSON.stringify({ keys: [jwk] }));
@@ -74,7 +74,7 @@ describe('SupabaseAuthService', () => {
   it('lists only configured providers', async () => {
     const config = await service.publicConfig();
     expect(config.providers).toEqual(['google', 'azure']);
-    expect(config.sso.enabled).toBe(false);
+    expect(config.sso).toEqual({ enabled: false, domain: null });
   });
 
   it('reads only well-formed bearer headers', () => {

@@ -104,8 +104,8 @@ Passwords are at least 12 characters. They live only in the local or deployment 
 Apply `apps/api-core/src/database/migrations/1740000000009-GuestAccountsCms.ts` before deploying this API. It adds `guest_accounts`, `guest_account_events`, `site_content_revisions`, `api_rate_limits`, and the link columns on `users`, `bookings`, and `site_contents`. The new tables have row level security on and are reachable only through the API.
 
 - Supabase Auth holds guest and staff identities. The API verifies Supabase access tokens against `SUPABASE_JWKS_URL`.
-- `GET /api/v1/public/auth-config` lists only the providers enabled in Supabase Auth: Google, Apple, Microsoft (Azure), and SAML single sign-on.
-- Staff roles stay in the `users` table. `POST /api/v1/auth/supabase` opens a staff session only for a staff account linked to that Supabase user. The first social or SSO sign-in asks for the existing staff password once.
+- `GET /api/v1/public/auth-config` lists only the providers enabled in Supabase Auth: Google and Microsoft (Azure).
+- Staff roles stay in the `users` table. `POST /api/v1/auth/supabase` opens a staff session only for a staff account linked to that Supabase user. The first social sign-in asks for the existing staff password once.
 - With `SUPABASE_SECRET_KEY` set, staff passwords move into Supabase Auth on creation or on the next successful password sign-in.
 - Guest routes under `/api/v1/account` accept only a Supabase bearer token and only touch bookings owned by that account.
 - Website content is edited at `/guest-site` in the staff desk, with drafts, publishing, and revision history under `/api/v1/site`.

@@ -36,7 +36,6 @@ export interface AppEnv {
   SUPABASE_PUBLISHABLE_KEY: string | null;
   SUPABASE_SECRET_KEY: string | null;
   SUPABASE_JWKS_URL: string | null;
-  AUTH_SSO_DOMAIN: string | null;
   PUBLIC_SITE_API_KEY: string | null;
   PUBLIC_API_REQUIRE_GATEWAY: boolean;
 }
@@ -161,10 +160,6 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
   }
   const jwksUrl = optionalUrl(config, 'SUPABASE_JWKS_URL', nodeEnv)
     ?? (supabaseUrl ? `${supabaseUrl}/auth/v1/.well-known/jwks.json` : null);
-  const ssoDomain = optionalText(config, 'AUTH_SSO_DOMAIN', 253)?.toLowerCase() ?? null;
-  if (ssoDomain && !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(ssoDomain)) {
-    throw new Error('AUTH_SSO_DOMAIN must be a domain name');
-  }
   const siteKey = optionalText(config, 'PUBLIC_SITE_API_KEY', 200);
   if (siteKey && siteKey.length < 32) {
     throw new Error('PUBLIC_SITE_API_KEY must be at least 32 characters');
@@ -206,7 +201,6 @@ export function validateEnv(config: Record<string, unknown>): AppEnv {
     SUPABASE_PUBLISHABLE_KEY: supabasePublishable,
     SUPABASE_SECRET_KEY: supabaseSecret,
     SUPABASE_JWKS_URL: jwksUrl,
-    AUTH_SSO_DOMAIN: ssoDomain,
     PUBLIC_SITE_API_KEY: siteKey,
     PUBLIC_API_REQUIRE_GATEWAY: requireGateway === 'true',
   };

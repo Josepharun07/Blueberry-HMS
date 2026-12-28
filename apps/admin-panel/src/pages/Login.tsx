@@ -14,15 +14,11 @@ export function Login() {
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
   const [auth, setAuth] = useState<{ config: AuthConfig; supabase: SupabaseClient } | null>(null);
-  const [ssoOpen, setSsoOpen] = useState(false);
-  const [ssoDomain, setSsoDomain] = useState('');
 
   useEffect(() => {
     let active = true;
     void loadStaffAuth().then((value) => {
-      if (!active) return;
-      setAuth(value);
-      setSsoDomain(value?.config.sso.domain ?? '');
+      if (active) setAuth(value);
     });
     return () => {
       active = false;
@@ -41,21 +37,7 @@ export function Login() {
     if (failure) setError(`${PROVIDER_LABELS[provider]} sign-in could not start.`);
   };
 
-  const sso = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!auth) return;
-    setError('');
-    const domain = ssoDomain.trim().toLowerCase().split('@').pop() ?? '';
-    const { data, error: failure } = await auth.supabase.auth.signInWithSSO({ domain, options: { redirectTo } });
-    if (failure || !data?.url) {
-      setError('Single sign-on is not set up for that domain.');
-      return;
-    }
-    window.location.assign(data.url);
-  };
-
-  const providers = auth?.config.providers ?? [];
-  const ssoEnabled = auth?.config.sso.enabled === true;
+  const providers = (auth?.config.providers ?? []).filter((provider) => provider in PROVIDER_LABELS);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +115,7 @@ export function Login() {
           </button>
         </form>
 
-        {(providers.length > 0 || ssoEnabled) && (
+        {providers.length > 0 && (
           <div className="mt-6 space-y-2">
             <div className="flex items-center gap-3 text-xs text-[color:var(--ink-soft)]">
               <span className="h-px flex-1 bg-black/10" />
@@ -145,18 +127,6 @@ export function Login() {
                 Continue with {PROVIDER_LABELS[provider]}
               </button>
             ))}
-            {ssoEnabled && !ssoOpen && (
-              <button type="button" className="btn w-full" onClick={() => setSsoOpen(true)}>
-                Continue with single sign-on
-              </button>
-            )}
-            {ssoEnabled && ssoOpen && (
-              <form onSubmit={(event) => void sso(event)} className="space-y-2">
-                <label className="label" htmlFor="sso-domain">Company domain</label>
-                <input id="sso-domain" className="input" required placeholder="example.com" value={ssoDomain} onChange={(e) => setSsoDomain(e.target.value)} />
-                <button type="submit" className="btn w-full">Continue</button>
-              </form>
-            )}
           </div>
         )}
       </div>

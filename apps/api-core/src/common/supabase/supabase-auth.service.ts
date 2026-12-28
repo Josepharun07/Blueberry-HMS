@@ -12,7 +12,7 @@ export interface SupabaseIdentity {
   token: string;
 }
 
-export type SocialProvider = 'google' | 'apple' | 'azure';
+export type SocialProvider = 'google' | 'azure';
 
 export interface PublicAuthConfig {
   enabled: boolean;
@@ -21,7 +21,8 @@ export interface PublicAuthConfig {
   emailPassword: boolean;
   signupEnabled: boolean;
   providers: SocialProvider[];
-  sso: { enabled: boolean; domain: string | null };
+  /** Always off. Kept for public site builds that still read this field. */
+  sso: { enabled: false; domain: null };
 }
 
 interface SupabaseUser {
@@ -48,7 +49,7 @@ interface Claims {
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SOCIAL: SocialProvider[] = ['google', 'apple', 'azure'];
+const SOCIAL: SocialProvider[] = ['google', 'azure'];
 const JWKS_TTL_MS = 10 * 60_000;
 const SETTINGS_TTL_MS = 60_000;
 
@@ -185,10 +186,8 @@ export class SupabaseAuthService {
       const body = (await response.json()) as {
         external?: Record<string, boolean>;
         disable_signup?: boolean;
-        saml_enabled?: boolean;
       };
       const external = body.external ?? {};
-      const ssoEnabled = body.saml_enabled === true;
       const value: PublicAuthConfig = {
         enabled: true,
         supabaseUrl: this.url,
@@ -196,10 +195,7 @@ export class SupabaseAuthService {
         emailPassword: external.email === true,
         signupEnabled: body.disable_signup !== true && external.email === true,
         providers: SOCIAL.filter((provider) => external[provider] === true),
-        sso: {
-          enabled: ssoEnabled,
-          domain: ssoEnabled ? this.config.get<string | null>('AUTH_SSO_DOMAIN') ?? null : null,
-        },
+        sso: { enabled: false, domain: null },
       };
       this.settings = { at: Date.now(), value };
       return value;
