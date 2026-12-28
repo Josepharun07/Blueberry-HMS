@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { getApiUrl } from './api/config';
 
-export type SocialProvider = 'google' | 'apple' | 'azure';
+export type SocialProvider = 'google' | 'azure';
 
 export interface AuthConfig {
   enabled: boolean;
@@ -10,12 +10,10 @@ export interface AuthConfig {
   emailPassword: boolean;
   signupEnabled: boolean;
   providers: SocialProvider[];
-  sso: { enabled: boolean; domain: string | null };
 }
 
 export const PROVIDER_LABELS: Record<SocialProvider, string> = {
   google: 'Google',
-  apple: 'Apple',
   azure: 'Microsoft',
 };
 
