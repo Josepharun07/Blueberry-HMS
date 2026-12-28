@@ -104,21 +104,21 @@ async function seed() {
   const staff = [
     { email, password, firstName, lastName, role: UserRole.SUPER_ADMIN },
     {
-      email: 'zara.a@example.net',
+      email: 'concierge@blueberryhillsmunnar.in',
       password: deskPassword,
       firstName: 'Meera',
       lastName: 'Nair',
       role: UserRole.FRONT_DESK,
     },
     {
-      email: 'fiona.g@example.net',
+      email: 'housekeeping@blueberryhillsmunnar.in',
       password: housekeepingPassword,
       firstName: 'Anil',
       lastName: 'Kumar',
       role: UserRole.HOUSEKEEPING,
     },
     {
-      email: 'vicki@example.com',
+      email: 'manager@blueberryhillsmunnar.in',
       password: managerPassword,
       firstName: 'Sara',
       lastName: 'Thomas',
