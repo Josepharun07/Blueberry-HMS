@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Staff stay desk
+    url: https://app.blueberryhillsmunnar.in
+    about: Hosted staff app and API for Blueberry Hills
+  - name: Public website
+    url: https://blueberryhillsmunnar.in
+    about: Guest booking site (separate repository)
+  - name: Security report
+    url: https://github.com/Josepharun07/Blueberry-HMS/security/advisories/new
+    about: Report a vulnerability privately. Do not file a public issue.

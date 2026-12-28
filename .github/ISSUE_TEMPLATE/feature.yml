@@ -1,0 +1,32 @@
+name: Change request
+description: Ask for a change to the stay desk, API, or docs
+title: "[Change] "
+labels: []
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What is needed
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Area
+      options:
+        - Staff desk
+        - API
+        - Guest accounts
+        - Website content (CMS)
+        - Insights / analytics
+        - CI / deployment
+        - Docs
+        - Other
+    validations:
+      required: true
