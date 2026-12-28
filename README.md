@@ -266,10 +266,10 @@ pnpm dev
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Super admin | value of `SEED_ADMIN_EMAIL` (example: `hannah.h@example.com`) | `SEED_ADMIN_PASSWORD` |
-| Front desk | `zara.a@example.net` | `SEED_DESK_PASSWORD` |
-| Manager | `vicki@example.com` | `SEED_MANAGER_PASSWORD` |
-| Housekeeping | `fiona.g@example.net` | `SEED_HOUSEKEEPING_PASSWORD` |
+| Super admin | value of `SEED_ADMIN_EMAIL` (example: `admin@blueberryhillsmunnar.in`) | `SEED_ADMIN_PASSWORD` |
+| Front desk | `concierge@blueberryhillsmunnar.in` | `SEED_DESK_PASSWORD` |
+| Manager | `manager@blueberryhillsmunnar.in` | `SEED_MANAGER_PASSWORD` |
+| Housekeeping | `housekeeping@blueberryhillsmunnar.in` | `SEED_HOUSEKEEPING_PASSWORD` |
 | Kitchen (optional) | `kitchen@blueberryhillsmunnar.in` | `SEED_KITCHEN_PASSWORD` |
 
 Passwords live only in the local or deployment environment. Seeding stays off unless `SEED_ENABLED=true`. Production seeding also requires the one-time `SEED_ALLOW_PRODUCTION=true` override; do not leave that override enabled.
