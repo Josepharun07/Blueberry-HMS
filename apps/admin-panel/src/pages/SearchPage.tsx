@@ -31,9 +31,13 @@ export function SearchPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Find</div>
-      <h1 className="page-title mt-1 mb-2">Find a guest, stay, or menu item</h1>
-      <p className="mb-6 text-sm text-[color:var(--ink-soft)]">Type at least two characters. A confirmation number is the fastest match.</p>
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Find</div>
+          <h1 className="page-title">Find a guest, stay, or menu item</h1>
+          <p className="page-lead">Type at least two characters. A confirmation number is the fastest match.</p>
+        </div>
+      </div>
       {error && <div className="banner-error mb-4" role="alert">{error}</div>}
       <form
         className="mb-6 flex flex-wrap items-end gap-3"
@@ -48,7 +52,7 @@ export function SearchPage() {
         </div>
         <button className="btn btn-primary" type="submit">Search</button>
       </form>
-      {loading && <PageSkeleton variant="cards" label="Searching" />}
+      {loading && <PageSkeleton variant="cards" label="Searching" compact />}
       {!loading && result && (
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="card">
@@ -66,7 +70,7 @@ export function SearchPage() {
             <ul className="text-sm space-y-2">
               {result.bookings.map((booking) => (
                 <li key={booking.id}>
-                  <Link to={`/reservations/${booking.id}`}>{booking.confirmationNumber}</Link> · <StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} />
+                  <Link className="text-link" to={`/reservations/${booking.id}`}>{booking.confirmationNumber}</Link> · <StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} />
                 </li>
               ))}
             </ul>

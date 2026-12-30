@@ -112,7 +112,7 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black bg-opacity-25" />
+          <div className="fixed inset-0 bg-primary-950/40" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -126,8 +126,8 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-lg bg-white shadow-xl transition-all">
-                <div className="bg-primary-600 px-6 py-4 text-white">
+              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded bg-white shadow-xl transition-all">
+                <div className="on-deep bg-[color:var(--deep)] px-6 py-5 text-white">
                   <Dialog.Title className="text-lg font-semibold">
                     Record Payment
                   </Dialog.Title>
@@ -159,17 +159,17 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
                   </div>
 
                   {error && (
-                    <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
+                    <div className="banner-error">
                       {error}
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="label">
                       Payment Amount *
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3 top-2 text-gray-500">₹</span>
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-500">₹</span>
                       <input
                         type="number"
                         step="0.01"
@@ -178,7 +178,7 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
                         required
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
-                        className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        className="input pl-8"
                         placeholder="0.00"
                       />
                     </div>
@@ -192,14 +192,14 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="label">
                       Payment Method *
                     </label>
                     <select
                       required
                       value={paymentMethod}
                       onChange={(e) => setPaymentMethod(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className="input"
                     >
                       <option value="CASH">Cash</option>
                       <option value="CARD">Card</option>
@@ -210,27 +210,27 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="label">
                       Reference Number
                     </label>
                     <input
                       type="text"
                       value={reference}
                       onChange={(e) => setReference(e.target.value)}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className="input"
                       placeholder="Transaction ID, Cheque No., etc."
                     />
                   </div>
 
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label className="label">
                       Notes
                     </label>
                     <textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       rows={3}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className="input"
                       placeholder="Additional notes..."
                     />
                   </div>
@@ -239,7 +239,7 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
                     <button
                       type="button"
                       onClick={onClose}
-                      className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                      className="flex-1 btn"
                       disabled={loading}
                     >
                       Cancel
@@ -247,7 +247,7 @@ export function PaymentModal({ booking, isOpen, onClose, onPaymentRecorded }: Pa
                     <button
                       type="submit"
                       disabled={loading}
-                      className="flex-1 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                      className="flex-1 btn btn-primary"
                     >
                       {loading ? 'Recording...' : 'Record Payment'}
                     </button>

@@ -72,18 +72,18 @@ export function Dashboard() {
       )}
       {report && (
         <>
-          <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-4 grid grid-cols-2 gap-2 sm:gap-4 xl:grid-cols-4">
             <Figure label="Arrivals due" value={String(report.arrivalsDue)} emphasis />
             <Figure label="Departures due" value={String(report.departuresDue)} emphasis />
             <Figure label="In house" value={String(report.inHouse)} />
             <Figure label="Received today" value={`₹${report.receivedToday}`} />
           </div>
-          <div className="mb-8 grid gap-3 sm:grid-cols-3">
+          <div className="mb-8 grid grid-cols-3 gap-2 sm:gap-4">
             <Figure label="Occupied" value={`${report.occupiedRooms} / ${report.sellableRooms}`} quiet />
             <Figure label="Occupancy" value={`${report.occupancyPercent}%`} quiet />
             <Figure label="Rooms to clean" value={String(report.cleaningRooms)} quiet />
           </div>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-2">
             <MovementList title="Arrivals" empty="No arrivals are waiting." rows={report.arrivals} action="Check in" />
             <MovementList title="Departures" empty="No departures are waiting." rows={report.departures} action="Settle folio" />
           </div>
@@ -95,9 +95,9 @@ export function Dashboard() {
 
 function Figure({ label, value, emphasis = false, quiet = false }: Readonly<{ label: string; value: string; emphasis?: boolean; quiet?: boolean }>) {
   return (
-    <div className={`card ${emphasis ? 'border-[color:var(--accent)]' : ''}`}>
-      <div className="text-sm text-[color:var(--ink-soft)]">{label}</div>
-      <div className={`mt-1 font-semibold ${quiet ? 'text-xl' : 'text-3xl'}`}>{value}</div>
+    <div className={`card ${emphasis ? 'figure-emphasis' : ''}`}>
+      <div className="figure-label">{label}</div>
+      <div className={`figure-value ${quiet ? 'figure-value-sm' : ''}`}>{value}</div>
     </div>
   );
 }
@@ -105,17 +105,17 @@ function Figure({ label, value, emphasis = false, quiet = false }: Readonly<{ la
 function MovementList({ title, empty, rows, action }: Readonly<{ title: string; empty: string; rows: Movement[]; action: string }>) {
   return (
     <section className="card">
-      <h2 className="text-lg">{title}</h2>
+      <h2 className="border-b border-[color:var(--line)] pb-3 text-lg">{title}</h2>
       {rows.length === 0 && <p className="empty-state px-0">{empty}</p>}
-      <ul className="mt-3 divide-y divide-[color:var(--line)]">
+      <ul className="divide-y divide-[color:var(--line)]">
         {rows.map((row) => (
           <li key={row.bookingId}>
-            <Link to={`/reservations/${row.bookingId}`} className="flex items-center justify-between gap-3 py-3 text-sm hover:underline">
+            <Link to={`/reservations/${row.bookingId}`} className="flex items-center justify-between gap-3 py-4 text-sm hover:underline">
               <span>
                 <span className="font-medium">{row.guestName}</span>
                 <span className="mt-0.5 block text-[color:var(--ink-soft)]">Room {row.roomNumber} · {row.confirmationNumber}</span>
               </span>
-              <span className="text-[color:var(--accent)]">{action}</span>
+              <span className="shrink-0 font-semibold text-[color:var(--accent)]">{action}</span>
             </Link>
           </li>
         ))}

@@ -146,9 +146,13 @@ export function SpaPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Wellness</div>
-      <h1 className="display text-4xl mt-1 mb-6">Spa desk</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Wellness</div>
+          <h1 className="page-title">Spa desk</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card space-y-3">
           <h2 className="text-lg">Book a treatment</h2>
@@ -195,7 +199,7 @@ export function SpaPage() {
         {appointments.length === 0 && <p className="text-sm text-gray-600">No spa appointments yet.</p>}
         <ul className="space-y-3">
           {appointments.map((appointment) => (
-            <li key={appointment.id} className="flex items-center justify-between gap-4 border-b border-[#ece7dc] pb-3">
+            <li key={appointment.id} className="flex flex-wrap items-center justify-between gap-4 border-b border-[color:var(--line)] pb-3">
               <div>
                 <div className="font-medium">{appointment.serviceName} · {appointment.guestName}</div>
                 <div className="text-sm text-gray-600">

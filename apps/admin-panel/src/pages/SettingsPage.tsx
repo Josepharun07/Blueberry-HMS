@@ -34,9 +34,11 @@ export function SettingsPage() {
 
   return (
     <div className="page space-y-6">
-      <div>
-        <div className="page-kicker">Control</div>
-        <h1 className="display text-4xl mt-2">Settings</h1>
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Control</div>
+          <h1 className="page-title">Settings</h1>
+        </div>
       </div>
       <div className="card">
         <div className="page-kicker">User profile</div>

@@ -31,10 +31,14 @@ export function PaymentsPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Guest services</div>
-      <h1 className="display text-4xl mt-2">Payments and invoices</h1>
-      <p className="text-gray-600 mt-2">Receipts post to the stay folio. Card numbers are never stored.</p>
-      <div className="card mt-6 overflow-auto">
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Guest services</div>
+          <h1 className="page-title">Payments and invoices</h1>
+          <p className="page-lead">Receipts post to the stay folio. Card numbers are never stored.</p>
+        </div>
+      </div>
+      <div className="card overflow-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-gray-500">
             <tr>
@@ -48,13 +52,13 @@ export function PaymentsPage() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.id} className="border-t border-[#ece7dc]">
+              <tr key={row.id} className="border-t border-[color:var(--line)]">
                 <td className="py-3">{row.guestName}</td>
                 <td>{row.confirmationNumber}</td>
                 <td>₹{row.amount}</td>
                 <td>{row.paymentMethod}</td>
                 <td>{row.entryType}</td>
-                <td><Link to={`/reservations/${row.bookingId}`}>View</Link></td>
+                <td><Link className="text-link" to={`/reservations/${row.bookingId}`}>View</Link></td>
               </tr>
             ))}
             {rows.length === 0 && (

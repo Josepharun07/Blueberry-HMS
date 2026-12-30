@@ -231,11 +231,11 @@ export function GuestSitePage() {
 
   return (
     <div className="page">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="page-header">
         <div>
           <div className="page-kicker">Public site</div>
           <h1 className="page-title">Website content</h1>
-          <p className="mt-2 max-w-2xl text-sm text-[color:var(--ink-soft)]">
+          <p className="page-lead">
             Edit every part of the public website. Saving keeps a draft. Publishing is what guests see.
             {state.publishedAt ? ` Last published ${new Date(state.publishedAt).toLocaleString('en-IN')}.` : ' Nothing has been published yet.'}
           </p>
@@ -244,7 +244,7 @@ export function GuestSitePage() {
       </div>
 
       <div className="card z-10 mt-4 md:sticky md:top-2 flex flex-wrap items-center gap-3 !p-3">
-        <span className={`status-chip ${dirty || state.hasUnpublishedChanges ? 'bg-[#f8efd8] text-[#8a5a12]' : 'bg-[#e5f4ec] text-[#1d6a49]'}`}>{status}</span>
+        <span className={`status-chip ${dirty || state.hasUnpublishedChanges ? 'tone-warn' : 'tone-ok'}`}>{status}</span>
         <label className="sr-only" htmlFor="publish-note">Publish note</label>
         <input id="publish-note" className="input min-w-40 flex-1" maxLength={200} placeholder="Note for this publish (optional)" value={note} onChange={(e) => setNote(e.target.value)} />
         <button className="btn" type="button" disabled={busy || (!dirty && !state.hasUnpublishedChanges)} onClick={() => void discard()}>Discard draft</button>
@@ -255,14 +255,14 @@ export function GuestSitePage() {
       {error && <div className="banner-error mt-4" role="alert">{error}</div>}
       {notice && <output className="banner-ok mt-4 block">{notice}</output>}
 
-      <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Website sections">
+      <div className="tab-list mt-6" role="tablist" aria-label="Website sections">
         {TABS.map(([id, label]) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={tab === id}
-            className={`btn shrink-0 ${tab === id ? 'btn-primary' : ''}`}
+            className={`tab ${tab === id ? 'tab-active' : ''}`}
             onClick={() => setTab(id)}
           >
             {label}
@@ -270,7 +270,7 @@ export function GuestSitePage() {
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <form id="site-editor" onSubmit={save} className="min-w-0 space-y-4">
           {tab === 'home' && (
             <>
@@ -336,7 +336,7 @@ export function GuestSitePage() {
                     set('roomTypes', next.title || next.body || next.imageUrl ? [...others, next] : others);
                   };
                   return (
-                    <fieldset key={type} className="space-y-2 rounded-lg border border-black/10 p-3">
+                    <fieldset key={type} className="space-y-2 rounded-lg border border-[color:var(--line)] p-3">
                       <legend className="px-1 text-sm font-medium">{type.charAt(0) + type.slice(1).toLowerCase()}</legend>
                       <Field id={`room-${type}-title`} label="Name" value={room.title} max={80} onChange={(title) => update({ title })} />
                       <Field id={`room-${type}-body`} label="Description" value={room.body} max={280} area onChange={(body) => update({ body })} />
@@ -432,13 +432,13 @@ export function GuestSitePage() {
           {tab === 'history' && (
             <Panel title="Published versions">
               {revisions.length === 0 && <p className="text-sm text-[color:var(--ink-soft)]">Versions appear here after the first publish.</p>}
-              <ul className="divide-y divide-black/10">
+              <ul className="divide-y divide-[color:var(--line)]">
                 {revisions.map((revision) => (
                   <li key={revision.version} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <div className="min-w-0">
                       <div className="font-medium">
                         Version {revision.version}
-                        {revision.version === state.publishedVersion && <span className="status-chip ml-2 bg-[#e5f4ec] text-[#1d6a49]">Live</span>}
+                        {revision.version === state.publishedVersion && <span className="status-chip ml-2 tone-ok">Live</span>}
                       </div>
                       <div className="text-sm text-[color:var(--ink-soft)]">{revision.note || revision.heroTitle}</div>
                       <div className="text-xs text-[color:var(--ink-soft)]">{new Date(revision.publishedAt).toLocaleString('en-IN')}</div>
@@ -474,7 +474,7 @@ function Preview({ draft }: Readonly<{ draft: SiteDraft }>) {
   const shown = (id: string) => !draft.hiddenSections.includes(id);
   const image = draft.heroImageUrl.startsWith('https://') ? draft.heroImageUrl : '';
   return (
-    <div className="overflow-hidden rounded-xl border border-[#d3e2ef] bg-[#f4f8fc] text-[#0c2744]">
+    <div className="site-preview overflow-hidden rounded-[12px] border border-[#d3e2ef] bg-[#f4f8fc] text-[#0c2744]">
       {draft.announcement && <div className="bg-[#1a4f8b] px-3 py-1.5 text-center text-xs text-white">{draft.announcement}</div>}
       <div
         className="bg-[#0e3358] bg-cover bg-center p-5 text-white"
@@ -489,7 +489,7 @@ function Preview({ draft }: Readonly<{ draft: SiteDraft }>) {
         {shown('about') && <div><div className="font-serif text-lg">{draft.aboutTitle}</div><p className="text-[#3d5a73]">{draft.aboutBody}</p></div>}
         {shown('highlights') && draft.highlights.length > 0 && (
           <div className="grid grid-cols-2 gap-2">
-            {keyed(draft.highlights).map(({ item, key }) => <div key={key} className="rounded-lg bg-white p-2 font-medium">{item.title}</div>)}
+            {keyed(draft.highlights).map(({ item, key }) => <div key={key} className="rounded-[8px] bg-white p-2 font-medium">{item.title}</div>)}
           </div>
         )}
         {shown('rooms') && <div className="font-serif text-lg">{draft.roomsTitle || 'Choose a room type'}</div>}
@@ -540,7 +540,7 @@ function ListEditor<T extends object>({ name, items, max, empty, onChange, rende
     <div className="space-y-3">
       {items.length === 0 && <p className="text-sm text-[color:var(--ink-soft)]">Nothing here yet.</p>}
       {items.map((item, index) => (
-        <div key={keys.current[index]} className="space-y-2 rounded-lg border border-black/10 p-3">
+        <div key={keys.current[index]} className="space-y-2 rounded-lg border border-[color:var(--line)] p-3">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-medium">{name} {index + 1}</span>
             <div className="flex gap-1">

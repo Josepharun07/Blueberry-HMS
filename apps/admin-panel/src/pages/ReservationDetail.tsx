@@ -175,29 +175,33 @@ export function ReservationDetail() {
 
   return (
     <div className="page">
-      <Link to="/reservations" className="text-sm text-[color:var(--accent)]">Back to reservations</Link>
-      <div className="page-kicker mt-4">Stay</div>
-      <h1 className="page-title">Reservation details</h1>
-      {error && <div className="banner-error mt-4" role="alert">{error}</div>}
-      {notice && <output className="banner-ok mt-4 block">{notice}</output>}
-      <div className="card mt-6">
+      <Link to="/reservations" className="text-link text-sm">Back to reservations</Link>
+      <div className="page-header mt-5">
+        <div>
+          <div className="page-kicker">Stay</div>
+          <h1 className="page-title">Reservation details</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4" role="alert">{error}</div>}
+      {notice && <output className="banner-ok mb-4 block">{notice}</output>}
+      <div className="card">
         <div className="page-kicker">Guest</div>
         <h2 className="mt-2 text-2xl">{booking.guest?.firstName} {booking.guest?.lastName}</h2>
-        <div className="mt-3 grid grid-cols-3 gap-4 text-sm text-gray-600">
+        <div className="mt-3 grid gap-4 break-words text-sm text-gray-600 sm:grid-cols-3">
           <div>Email<br /><span className="text-gray-900">{booking.guest?.email}</span></div>
           <div>Phone<br /><span className="text-gray-900">{booking.guest?.phone}</span></div>
           <div>Confirmation<br /><span className="text-gray-900">{booking.confirmationNumber}</span></div>
         </div>
-        <div className="mt-8 grid grid-cols-4 gap-4 text-sm">
+        <div className="mt-8 grid grid-cols-2 gap-4 border-t border-[color:var(--line)] pt-6 text-sm sm:grid-cols-4">
           <div>Check-in<br /><strong>{String(booking.checkInDate).slice(0, 10)}</strong></div>
           <div>Check-out<br /><strong>{String(booking.checkOutDate).slice(0, 10)}</strong></div>
           <div>Room<br /><strong>{booking.room?.roomNumber} · {booking.room?.type}</strong></div>
           <div>Status<br /><StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} /></div>
         </div>
         <div className="mt-8 grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-[#f7f4ee] p-4">Room total<br /><strong>₹{booking.totalAmount}</strong></div>
-          <div className="rounded-xl bg-[#f7f4ee] p-4">Paid<br /><strong>₹{booking.paidAmount}</strong></div>
-          <div className={`rounded-xl p-4 ${(folio?.balancePaise ?? 0) > 0 ? 'bg-[#f8efd8]' : 'bg-[#f7f4ee]'}`}>
+          <div className="rounded bg-[color:var(--muted)] p-4">Room total<br /><strong>₹{booking.totalAmount}</strong></div>
+          <div className="rounded bg-[color:var(--muted)] p-4">Paid<br /><strong>₹{booking.paidAmount}</strong></div>
+          <div className={`rounded p-4 ${(folio?.balancePaise ?? 0) > 0 ? 'bg-[color:var(--warn-soft)]' : 'bg-[color:var(--muted)]'}`}>
             Folio due<br /><strong>{folio ? `₹${rupees(folio.balancePaise)}` : booking.paymentStatus}</strong>
           </div>
         </div>
@@ -216,7 +220,7 @@ export function ReservationDetail() {
             Website hold until {new Date(booking.holdExpiresAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.
           </p>
         )}
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 flex flex-wrap gap-3 border-t border-[color:var(--line)] pt-6">
           {canConfirm && (
             <button className="btn btn-primary" disabled={busy} onClick={() => void run(() => bookingsApi.confirm(booking.id), 'Reservation request confirmed')}>
               Confirm request

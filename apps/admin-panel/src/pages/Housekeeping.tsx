@@ -53,23 +53,28 @@ export function Housekeeping() {
 
   return (
     <div className="page">
-      <h1 className="mb-2 text-3xl font-bold text-gray-900">Housekeeping</h1>
-      <p className="mb-6 text-sm text-gray-600">Occupied rooms are released only by checkout.</p>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Rooms</div>
+          <h1 className="page-title">Housekeeping</h1>
+          <p className="page-lead">Occupied rooms are released only by checkout.</p>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
+      <div className="grid items-start gap-6 lg:grid-cols-2">
         {groups.map((group) => (
-          <section key={group.status} className="rounded-lg bg-white p-4 shadow">
-            <h2 className="mb-3 font-semibold text-gray-900">{group.status} ({group.rooms.length})</h2>
+          <section key={group.status} className="card">
+            <h2 className="mb-4 border-b border-[color:var(--line)] pb-3 text-lg">{group.status} ({group.rooms.length})</h2>
             {group.rooms.length === 0 && <p className="text-sm text-gray-500">None</p>}
             <ul className="space-y-3">
               {group.rooms.map((room) => (
-                <li key={room.id} className="flex items-center justify-between gap-3 text-sm">
+                <li key={room.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
                   <span>Room {room.roomNumber} · {room.type}</span>
                   {room.status === 'OCCUPIED' ? (
                     <span className="text-gray-500">Checkout releases this room</span>
                   ) : (
                     <select
-                      className="input"
+                      className="input sm:w-48"
                       value={room.status}
                       onChange={(event) => void changeStatus(room, event.target.value)}
                     >

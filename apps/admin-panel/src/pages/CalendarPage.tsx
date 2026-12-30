@@ -29,17 +29,21 @@ export function CalendarPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <PageSkeleton variant="table" label="Loading the calendar" />;
-
   const cells = useMemo(() => Array.from({ length: days }, (_, index) => index + 1), [days]);
+
+  if (loading) return <PageSkeleton variant="table" label="Loading the calendar" />;
 
   return (
     <div className="page">
-      <div className="page-kicker">Planning</div>
-      <h1 className="display text-4xl mt-2">Reservation calendar</h1>
-      <p className="text-gray-600 mt-2">Stays that touch this month at Blueberry Hills.</p>
-      <div className="card mt-6">
-        <div className="grid grid-cols-7 gap-2 text-sm">
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Planning</div>
+          <h1 className="page-title">Reservation calendar</h1>
+          <p className="page-lead">Stays that touch this month at Blueberry Hills.</p>
+        </div>
+      </div>
+      <div className="card overflow-x-auto">
+        <div className="grid min-w-[640px] grid-cols-7 border-l border-t border-[color:var(--line)] text-sm">
           {cells.map((day) => {
             const key = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const items = bookings.filter((booking) => {
@@ -48,10 +52,10 @@ export function CalendarPage() {
               return start <= key && end > key;
             });
             return (
-              <div key={key} className="min-h-24 rounded-2xl border border-[#ece7dc] p-2">
+              <div key={key} className="min-h-24 border-b border-r border-[color:var(--line)] bg-white p-2">
                 <div className="text-xs text-gray-500">{day}</div>
                 {items.slice(0, 3).map((booking) => (
-                  <Link key={booking.id} to={`/reservations/${booking.id}`} className="block mt-1 text-xs bg-[#eef3f8] rounded-lg px-2 py-1">
+                  <Link key={booking.id} to={`/reservations/${booking.id}`} className="mt-1 block truncate border-l-2 border-[color:var(--accent)] bg-[color:var(--accent-soft)] px-2 py-1 text-xs text-[color:var(--accent-strong)] hover:underline">
                     {booking.room?.roomNumber} {booking.guest?.lastName}
                   </Link>
                 ))}

@@ -184,14 +184,14 @@ export function Layout() {
 
   const nav = (
     <>
-      <div className="border-b border-white/10 px-5 py-5">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#c9d4e5]">Blueberry Hills</div>
-        <div className="mt-1 text-lg font-semibold">Stay desk</div>
+      <div className="stay-nav-head">
+        <div className="brand-mark">Blueberry Hills</div>
+        <div className="stay-nav-title">Stay desk</div>
         {properties.length > 1 && (
-          <label className="mt-4 block text-xs text-[#c9d4e5]">
+          <label className="mt-5 block text-xs text-[color:var(--nav-soft)]">
             Property
             <select
-              className="mt-1 w-full rounded-xl bg-[#243044] px-3 text-sm text-white"
+              className="stay-nav-select"
               value={propertyId}
               onChange={(event) => void switchProperty(event.target.value)}
             >
@@ -202,14 +202,14 @@ export function Layout() {
           </label>
         )}
       </div>
-      <nav className="flex-1 space-y-5 overflow-auto px-3 py-4" aria-label="Stay desk">
+      <nav className="flex-1 space-y-6 overflow-auto py-6" aria-label="Stay desk">
         {groups.map((group) => {
           const items = group.items.filter((item) => item.show);
           if (items.length === 0) return null;
           return (
             <div key={group.label}>
-              <div className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#93a4bb]">{group.label}</div>
-              <div className="space-y-1">
+              <div className="stay-nav-group">{group.label}</div>
+              <div>
                 {items.map((item) => {
                   const Icon = item.icon;
                   const active = isActive(item.path);
@@ -218,11 +218,9 @@ export function Layout() {
                       key={item.path}
                       to={item.path}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex items-center gap-3 rounded-xl px-3 text-sm ${
-                        active ? 'bg-white text-[#172033]' : 'text-[#d5deea] hover:bg-white/10'
-                      }`}
+                      className="stay-nav-link"
                     >
-                      <Icon size={18} aria-hidden="true" />
+                      <Icon size={17} aria-hidden="true" />
                       <span>{item.name}</span>
                     </Link>
                   );
@@ -232,10 +230,10 @@ export function Layout() {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 p-4">
-        <div className="text-sm">{user?.firstName} {user?.lastName}</div>
-        <div className="mb-3 text-xs text-[#93a4bb]">{user?.role?.replaceAll('_', ' ')}</div>
-        <button type="button" onClick={() => void logout()} className="text-sm text-[#d5deea] hover:text-white">
+      <div className="stay-nav-foot">
+        <div className="text-sm font-medium">{user?.firstName} {user?.lastName}</div>
+        <div className="mt-0.5 text-[11px] uppercase tracking-[0.12em] text-[color:var(--nav-soft)]">{user?.role?.replaceAll('_', ' ')}</div>
+        <button type="button" onClick={() => void logout()} className="mt-1 text-sm text-[color:var(--nav-ink)] underline decoration-white/40 underline-offset-4 hover:text-white">
           Sign out
         </button>
       </div>
@@ -243,12 +241,12 @@ export function Layout() {
   );
 
   return (
-    <div className="min-h-screen bg-[color:var(--surface)] md:flex">
+    <div className="desk-shell min-h-screen md:flex">
       <a className="skip-link" href="#main">Skip to content</a>
-      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-[color:var(--line)] bg-white/95 px-4 md:hidden">
+      <header className="on-deep sticky top-0 z-30 flex items-center gap-3 bg-[color:var(--nav)] px-3 py-2 text-white md:hidden">
         <button
           type="button"
-          className="btn px-3"
+          className="inline-flex w-11 items-center justify-center rounded border border-white/40"
           aria-expanded={menuOpen}
           aria-controls="stay-nav"
           onClick={() => setMenuOpen((open) => !open)}
@@ -257,15 +255,15 @@ export function Layout() {
           <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
         </button>
         <div className="min-w-0">
-          <div className="truncate text-sm font-semibold">{pageTitle}</div>
-          <div className="truncate text-xs text-[color:var(--ink-soft)]">Blueberry Hills</div>
+          <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.16em] text-[color:var(--nav-soft)]">Blueberry Hills</div>
+          <div className="truncate text-sm font-medium">{pageTitle}</div>
         </div>
       </header>
 
       {menuOpen && (
         <button
           type="button"
-          className="fixed inset-0 z-30 bg-black/30 md:hidden"
+          className="fixed inset-0 z-30 bg-primary-950/40 md:hidden"
           aria-label="Close menu"
           onClick={() => setMenuOpen(false)}
         />
@@ -273,7 +271,7 @@ export function Layout() {
 
       <aside
         id="stay-nav"
-        className={`fixed inset-y-0 left-0 z-40 flex w-72 flex-col bg-[#172033] text-white transition-transform md:static md:translate-x-0 ${
+        className={`stay-nav fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col transition-transform md:w-64 md:translate-x-0 ${
           menuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -281,10 +279,11 @@ export function Layout() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <div className="hidden items-center justify-between border-b border-[color:var(--line)] bg-white px-6 py-3 md:flex">
-          <div>
-            <div className="text-xs text-[color:var(--ink-soft)]">You are here</div>
-            <div className="text-sm font-semibold">{pageTitle}</div>
+        <div className="topbar hidden md:flex">
+          <div className="flex items-center gap-3 text-sm">
+            <span className="text-[color:var(--ink-soft)]">Stay desk</span>
+            <span aria-hidden="true" className="h-4 w-px bg-[color:var(--line-strong)]" />
+            <span className="font-semibold text-[color:var(--deep)]">{pageTitle}</span>
           </div>
           {roleAtLeast(user?.role, 'FRONT_DESK') && (
             <Link to="/search" className="btn">

@@ -72,7 +72,7 @@ export function RoomStatusModal({ room, isOpen, onClose, onStatusChanged }: Room
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black bg-opacity-25" />
+          <div className="fixed inset-0 bg-primary-950/40" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -86,8 +86,8 @@ export function RoomStatusModal({ room, isOpen, onClose, onStatusChanged }: Room
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-lg bg-white shadow-xl transition-all">
-                <div className="bg-primary-600 px-6 py-4 text-white">
+              <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded bg-white shadow-xl transition-all">
+                <div className="on-deep bg-[color:var(--deep)] px-6 py-5 text-white">
                   <Dialog.Title className="text-lg font-semibold">
                     Update Room Status
                   </Dialog.Title>
@@ -98,7 +98,7 @@ export function RoomStatusModal({ room, isOpen, onClose, onStatusChanged }: Room
 
                 <form onSubmit={handleSubmit} className="p-6">
                   {error && (
-                    <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
+                    <div className="banner-error mb-4">
                       {error}
                     </div>
                   )}
@@ -125,7 +125,7 @@ export function RoomStatusModal({ room, isOpen, onClose, onStatusChanged }: Room
                           className="mr-3"
                         />
                         <span
-                          className={`px-3 py-1 text-xs font-semibold rounded-full ${status.color}`}
+                          className={`status-chip ${status.color}`}
                         >
                           {status.label}
                         </span>
@@ -137,7 +137,7 @@ export function RoomStatusModal({ room, isOpen, onClose, onStatusChanged }: Room
                     <button
                       type="button"
                       onClick={onClose}
-                      className="flex-1 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                      className="flex-1 btn"
                       disabled={loading}
                     >
                       Cancel
@@ -145,7 +145,7 @@ export function RoomStatusModal({ room, isOpen, onClose, onStatusChanged }: Room
                     <button
                       type="submit"
                       disabled={loading || selectedStatus === room.status}
-                      className="flex-1 px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                      className="flex-1 btn btn-primary"
                     >
                       {loading ? 'Updating...' : 'Update Status'}
                     </button>

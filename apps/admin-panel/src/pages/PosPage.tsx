@@ -191,16 +191,20 @@ export function PosPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Restaurant</div>
-      <h1 className="display text-4xl mt-1 mb-6">POS floor</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {offlineNote && <div className="mb-4 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm">{offlineNote}</div>}
-      <div className="grid gap-6 lg:grid-cols-[220px_1fr_280px]">
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Restaurant</div>
+          <h1 className="page-title">POS floor</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
+      {offlineNote && <div className="mb-4 rounded border border-l-[3px] border-amber-200 border-l-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-800">{offlineNote}</div>}
+      <div className="grid gap-6 xl:grid-cols-[220px_1fr_280px]">
         <div className="card">
           <h2 className="text-lg mb-3">Tables</h2>
           <div className="space-y-2">
             {tables.map((table) => (
-              <button key={table.id} className="btn btn-primary w-full" onClick={() => void openTable(table.id)}>
+              <button key={table.id} className="btn w-full" onClick={() => void openTable(table.id)}>
                 {table.label}
               </button>
             ))}
@@ -212,7 +216,7 @@ export function PosPage() {
             {items.map((item) => (
               <button
                 key={item.id}
-                className="w-full text-left px-3 py-2 rounded-xl border border-[#ece7dc] disabled:opacity-50"
+                className="w-full rounded border border-[color:var(--line)] px-3 py-2 text-left transition-colors enabled:hover:border-[color:var(--accent)] enabled:hover:bg-[color:var(--accent-soft)] disabled:opacity-50"
                 disabled={!order || order.status !== 'OPEN'}
                 onClick={() => void addItem(item.id)}
               >
@@ -238,7 +242,7 @@ export function PosPage() {
               )}
               {order.status === 'FIRED' && (
                 <div className="space-y-3">
-                  <button className="btn w-full border" onClick={() => void settleCash()}>Settle cash</button>
+                  <button className="btn w-full" onClick={() => void settleCash()}>Settle cash</button>
                   <label className="label" htmlFor="room-number">Room number</label>
                   <input id="room-number" className="input" value={roomNumber} onChange={(event) => setRoomNumber(event.target.value)} />
                   <label className="label" htmlFor="guest-last-name">Guest last name</label>

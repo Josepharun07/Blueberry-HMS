@@ -104,15 +104,19 @@ export function InsightsPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Insights</div>
-      <h1 className="display text-4xl mt-1 mb-2">{data?.propertyName ?? 'Property'} performance</h1>
-      <p className="text-sm text-[#5c6b80] mb-6">
-        Operations tiles refresh from a short-lived snapshot. Executive rows are read from the warehouse.
-      </p>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Insights</div>
+          <h1 className="page-title">{data?.propertyName ?? 'Property'} performance</h1>
+          <p className="page-lead">
+            Operations tiles refresh from a short-lived snapshot. Executive rows are read from the warehouse.
+          </p>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
       {loading && <PageSkeleton variant="cards" label="Loading insights" compact />}
       {data && (
-        <div className="flex gap-3 mb-6">
+        <div className="mb-6 flex flex-wrap gap-3">
           <button className="btn btn-primary" type="button" onClick={() => void refresh()}>Refresh warehouse</button>
           {canExport && (
             <button className="btn" type="button" onClick={() => void exportCsv()}>Export CSV</button>
@@ -121,20 +125,20 @@ export function InsightsPage() {
       )}
       {data && (
         <>
-          <div className="grid gap-4 md:grid-cols-3 mb-8">
-            <div className="card"><div className="text-xs uppercase tracking-wide text-[#5c6b80]">Occupancy</div><div className="text-2xl mt-1">{percent(data.ops.occupancyRate)}</div><div className="text-sm">{data.ops.occupiedRooms} of {data.ops.sellableRooms} rooms</div></div>
-            <div className="card"><div className="text-xs uppercase tracking-wide text-[#5c6b80]">Arrivals / departures</div><div className="text-2xl mt-1">{data.ops.arrivalsToday} / {data.ops.departuresToday}</div></div>
-            <div className="card"><div className="text-xs uppercase tracking-wide text-[#5c6b80]">Open checks</div><div className="text-2xl mt-1">{data.ops.openChecks}</div></div>
-            <div className="card"><div className="text-xs uppercase tracking-wide text-[#5c6b80]">Kitchen tickets</div><div className="text-2xl mt-1">{data.ops.queuedTickets}</div><div className="text-sm">Oldest {data.ops.oldestTicketMinutes} min</div></div>
-            <div className="card"><div className="text-xs uppercase tracking-wide text-[#5c6b80]">Spa today</div><div className="text-2xl mt-1">{data.ops.spaAppointmentsToday}</div></div>
-            <div className="card"><div className="text-xs uppercase tracking-wide text-[#5c6b80]">Room discrepancies</div><div className="text-2xl mt-1">{data.ops.roomDiscrepancies}</div></div>
+          <div className="mb-8 grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3">
+            <div className="card"><div className="figure-label">Occupancy</div><div className="figure-value">{percent(data.ops.occupancyRate)}</div><div className="mt-2 text-sm text-[color:var(--ink-soft)]">{data.ops.occupiedRooms} of {data.ops.sellableRooms} rooms</div></div>
+            <div className="card"><div className="figure-label">Arrivals / departures</div><div className="figure-value">{data.ops.arrivalsToday} / {data.ops.departuresToday}</div></div>
+            <div className="card"><div className="figure-label">Open checks</div><div className="figure-value">{data.ops.openChecks}</div></div>
+            <div className="card"><div className="figure-label">Kitchen tickets</div><div className="figure-value">{data.ops.queuedTickets}</div><div className="mt-2 text-sm text-[color:var(--ink-soft)]">Oldest {data.ops.oldestTicketMinutes} min</div></div>
+            <div className="card"><div className="figure-label">Spa today</div><div className="figure-value">{data.ops.spaAppointmentsToday}</div></div>
+            <div className="card"><div className="figure-label">Room discrepancies</div><div className="figure-value">{data.ops.roomDiscrepancies}</div></div>
           </div>
           {!data.warehouseReady && <p className="text-sm mb-4">Refresh the warehouse to load executive history.</p>}
           <div className="card overflow-auto">
             <h2 className="text-lg mb-3">Last 14 business dates</h2>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-[#5c6b80]">
+                <tr className="text-left text-[color:var(--ink-soft)]">
                   <th className="py-2">Date</th>
                   <th>Occupancy</th>
                   <th>ADR</th>
@@ -147,7 +151,7 @@ export function InsightsPage() {
               </thead>
               <tbody>
                 {data.exec.map((row) => (
-                  <tr key={row.businessDate} className="border-t border-[#ece7dc]">
+                  <tr key={row.businessDate} className="border-t border-[color:var(--line)]">
                     <td className="py-2">{row.businessDate}</td>
                     <td>{percent(row.occupancyRate)}</td>
                     <td>{rupees(row.adrPaise)}</td>
