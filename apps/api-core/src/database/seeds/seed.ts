@@ -61,7 +61,7 @@ async function seed() {
       for (const role of await seedProductionStaff(productionApp.get(DataSource), process.env)) {
         console.log(`Staff account created for ${role}`);
       }
-      console.log('Production seeding creates missing staff accounts only.');
+      console.log('Production seeding creates the missing admin account only.');
     } finally {
       await productionApp.close();
     }

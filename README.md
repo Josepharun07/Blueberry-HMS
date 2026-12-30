@@ -214,7 +214,7 @@ Production environment (set in Vercel, never committed):
 - `PUBLIC_API_REQUIRE_GATEWAY=true` once the public site is confirmed working
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`
 - `SUPABASE_SECRET_KEY` on **this** project only
-- Optional staff seed pairs `SEED_ADMIN_*`, `SEED_DESK_*`, `SEED_MANAGER_*`, and `SEED_HOUSEKEEPING_*` (`EMAIL` and `PASSWORD`), scoped to Production, with each password stored as a Secret
+- Production admin seed pair `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, scoped to Production, with the password stored as a Secret. Production does not seed front desk, manager, or housekeeping accounts
 
 The public website is a separate Vercel project (`bbh-public-site`) on https://blueberryhillsmunnar.in.
 
@@ -275,9 +275,9 @@ pnpm dev
 
 Passwords live only in the local or deployment environment and are stored as bcrypt hashes. Seeding only creates accounts whose email does not exist yet. Existing and removed accounts keep their password, role, and status.
 
-The seed command stays off unless `SEED_ENABLED=true`. In production it also requires the one-time `SEED_ALLOW_PRODUCTION=true` override and creates staff accounts only; do not leave that override enabled.
+The seed command stays off unless `SEED_ENABLED=true`. In production it also requires the one-time `SEED_ALLOW_PRODUCTION=true` override and creates the admin account only; do not leave that override enabled.
 
-On Vercel production deployments, the API checks the four `SEED_*_EMAIL` and `SEED_*_PASSWORD` pairs once per cold start and creates any missing staff account on the active property. It never adds demo data, and preview deployments skip this step. If you rename one of these staff emails in the desk, update or remove the matching Vercel variables so the old email is not created again.
+On Vercel production deployments, the API reads `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` once per cold start and creates the admin account when that email does not exist yet. It ignores `SEED_DESK_*`, `SEED_MANAGER_*`, and `SEED_HOUSEKEEPING_*`. It never adds demo data, and preview deployments skip this step. If you rename the admin email in the desk, update or remove the matching Vercel variables so the old email is not created again.
 
 The publishable Supabase key in `.env.example` is meant for browsers. `SUPABASE_SECRET_KEY`, database passwords, JWT material, and seed passwords stay blank in git.
 

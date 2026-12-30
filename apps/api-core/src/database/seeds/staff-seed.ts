@@ -76,6 +76,21 @@ export function readStaffSeedAccounts(env: Env): StaffSeedAccount[] {
   return accounts;
 }
 
+/**
+ * Production seeding creates only the super admin. Email and password must come
+ * from the environment. Other staff seed variables and coded emails are ignored.
+ */
+export function readAdminSeedAccount(env: Env): StaffSeedAccount {
+  const admin = STAFF_SEED_ACCOUNTS[0];
+  return {
+    email: seedEmail(env, 'SEED_ADMIN_EMAIL'),
+    password: seedPassword(env, 'SEED_ADMIN_PASSWORD'),
+    firstName: read(env, 'SEED_ADMIN_FIRST_NAME') || admin.firstName,
+    lastName: read(env, 'SEED_ADMIN_LAST_NAME') || admin.lastName,
+    role: UserRole.SUPER_ADMIN,
+  };
+}
+
 export function assertUniqueEmails(accounts: StaffSeedAccount[]): void {
   if (new Set(accounts.map((account) => account.email)).size !== accounts.length) {
     throw new StaffSeedConfigError('Each staff seed email must be different');
@@ -125,10 +140,9 @@ export async function createMissingStaff(
   return created;
 }
 
-/** Staff-only seeding for production. It never creates a property or demo data. */
+/** Admin-only seeding for production. It never creates a property or demo data. */
 export async function seedProductionStaff(dataSource: DataSource, env: Env): Promise<UserRole[]> {
-  const accounts = readStaffSeedAccounts(env);
-  if (accounts.length === 0) return [];
+  const accounts = [readAdminSeedAccount(env)];
   const property = await dataSource.getRepository(Property).findOne({
     where: { isActive: true },
     order: { createdAt: 'ASC' },
