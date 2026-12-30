@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getApiUrl } from '../lib/api/config';
 import { useAuthStore } from '../lib/store/authStore';
 import { clearStaffAuth, loadStaffAuth } from '../lib/supabaseClient';
+import { AuthShell } from '../components/layout/AuthShell';
 
 export function AuthCallback() {
   const navigate = useNavigate();
@@ -68,10 +69,12 @@ export function AuthCallback() {
   }, [exchange]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[color:var(--surface)] px-4">
-      <div className="card w-full max-w-md space-y-4">
-        <div className="page-kicker">Blueberry Hills</div>
-        <h1 className="page-title">{needsLink ? 'Link your staff account' : 'Signing you in'}</h1>
+    <AuthShell>
+      <div className="space-y-5">
+        <div>
+          <div className="page-kicker">Stay desk</div>
+          <h1 className="page-title">{needsLink ? 'Link your staff account' : 'Signing you in'}</h1>
+        </div>
         {error && <div className="banner-error" role="alert">{error}</div>}
         {busy && !needsLink && <output className="block text-sm text-[color:var(--ink-soft)]">Checking staff access…</output>}
         {needsLink && (
@@ -85,9 +88,9 @@ export function AuthCallback() {
           </form>
         )}
         {(error || needsLink) && (
-          <Link to="/login" className="block text-sm underline" onClick={() => void clearStaffAuth()}>Back to staff sign in</Link>
+          <Link to="/login" className="text-link inline-block text-sm" onClick={() => void clearStaffAuth()}>Back to staff sign in</Link>
         )}
       </div>
-    </div>
+    </AuthShell>
   );
 }

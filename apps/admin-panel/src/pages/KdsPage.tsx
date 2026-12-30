@@ -53,9 +53,13 @@ export function KdsPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Kitchen</div>
-      <h1 className="display text-4xl mt-1 mb-6">Ticket board</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Kitchen</div>
+          <h1 className="page-title">Ticket board</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
       {tickets.length === 0 && <p className="text-sm text-gray-600">No open tickets.</p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {tickets.map((ticket) => (

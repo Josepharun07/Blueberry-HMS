@@ -73,16 +73,20 @@ export function NightAuditPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Night audit</div>
-      <h1 className="display text-4xl mt-1 mb-2">Close the business date</h1>
-      <p className="text-sm text-gray-600 mb-6">
-        The date closes only when departing stays are checked out and restaurant checks are settled. A lock job never blocks check-in.
-      </p>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Night audit</div>
+          <h1 className="page-title">Close the business date</h1>
+          <p className="page-lead">
+            The date closes only when departing stays are checked out and restaurant checks are settled. A lock job never blocks check-in.
+          </p>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
       {audit && (
         <div className="card mb-6">
-          <div className="text-sm text-gray-600">Open business date</div>
-          <div className="display text-3xl mt-1">{audit.businessDate}</div>
+          <div className="figure-label">Open business date</div>
+          <div className="figure-value">{audit.businessDate}</div>
           <div className="text-sm mt-2">{audit.canClose ? 'Ready to close' : 'Exceptions must be cleared first'}</div>
           <ul className="mt-4 space-y-2 text-sm">
             {audit.exceptions.map((item) => (
@@ -99,7 +103,7 @@ export function NightAuditPage() {
             <li key={job.id} className="flex items-center justify-between gap-3">
               <span>{job.action} · {job.status}{job.detail ? ` · ${job.detail}` : ''}</span>
               {job.status === 'QUEUED' && (
-                <button className="btn border" onClick={() => void markDone(job.id)}>Mark done</button>
+                <button className="btn" onClick={() => void markDone(job.id)}>Mark done</button>
               )}
             </li>
           ))}

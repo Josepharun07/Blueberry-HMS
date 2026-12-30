@@ -56,13 +56,17 @@ export function CheckInOut() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Today</div>
-      <h1 className="page-title">Check-in and check-out</h1>
-      <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Business date {businessDate}. Identity must be on the guest record before check-in.</p>
-      {error && <div className="banner-error mt-4" role="alert">{error}</div>}
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        <div className="card"><div className="text-sm text-[color:var(--ink-soft)]">Waiting to check in</div><div className="mt-1 text-3xl font-semibold">{arrivals.length}</div></div>
-        <div className="card"><div className="text-sm text-[color:var(--ink-soft)]">Waiting to check out</div><div className="mt-1 text-3xl font-semibold">{departures.length}</div></div>
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Today</div>
+          <h1 className="page-title">Check-in and check-out</h1>
+          <p className="page-lead">Business date {businessDate}. Identity must be on the guest record before check-in.</p>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4" role="alert">{error}</div>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="card"><div className="figure-label">Waiting to check in</div><div className="figure-value">{arrivals.length}</div></div>
+        <div className="card"><div className="figure-label">Waiting to check out</div><div className="figure-value">{departures.length}</div></div>
       </div>
       <StayList
         title="Arrivals"
@@ -109,7 +113,7 @@ function StayList({
   note?: (booking: BookingRow) => string;
 }>) {
   return (
-    <section className="card mt-4">
+    <section className="card mt-6">
       <h2 className="text-lg">{title}</h2>
       {rows.length === 0 && <p className="empty-state px-0">{empty}</p>}
       <ul className="mt-2 divide-y divide-[color:var(--line)]">

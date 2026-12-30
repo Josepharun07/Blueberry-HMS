@@ -12,11 +12,11 @@ export function PageHeader({
   action?: ReactNode;
 }>) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="page-header">
       <div>
         <div className="page-kicker">{kicker}</div>
         <h1 className="page-title">{title}</h1>
-        {description && <p className="mt-2 max-w-2xl text-sm text-[color:var(--ink-soft)]">{description}</p>}
+        {description && <p className="page-lead">{description}</p>}
       </div>
       {action}
     </div>

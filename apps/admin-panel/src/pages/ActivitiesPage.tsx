@@ -66,10 +66,14 @@ export function ActivitiesPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Wellness</div>
-      <h1 className="display text-4xl mt-1 mb-6">Activities</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {notice && <div className="mb-4 rounded border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{notice}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Wellness</div>
+          <h1 className="page-title">Activities</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
+      {notice && <div className="banner-ok mb-4">{notice}</div>}
       <div className="card mb-6 grid gap-3 md:grid-cols-3">
         <div>
           <label className="label" htmlFor="activity-room">In-house room</label>

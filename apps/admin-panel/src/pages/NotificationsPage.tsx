@@ -31,10 +31,10 @@ export function NotificationsPage() {
 
   return (
     <div className="page">
-      <div className="flex items-end justify-between">
+      <div className="page-header">
         <div>
           <div className="page-kicker">System</div>
-          <h1 className="display text-4xl mt-2">Notifications</h1>
+          <h1 className="page-title">Notifications</h1>
         </div>
         <button
           className="btn"
@@ -45,13 +45,13 @@ export function NotificationsPage() {
           Mark all as read
         </button>
       </div>
-      <div className="mt-6 space-y-3">
+      <div className="space-y-4">
         {rows.map((row) => (
           <div key={row.id} className="card">
             <div className="text-xs uppercase tracking-[0.16em] text-gray-500">{row.category}</div>
             <h2 className="text-xl mt-1">{row.title}</h2>
             <p className="text-gray-600 mt-1">{row.body}</p>
-            {row.href && <Link className="inline-block mt-3 text-sm text-[#3d5a80]" to={row.href}>Open</Link>}
+            {row.href && <Link className="text-link mt-3 inline-block text-sm" to={row.href}>Open</Link>}
           </div>
         ))}
       </div>

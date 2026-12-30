@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
 import { useAuthStore } from '../lib/store/authStore';
 import { logger } from '../lib/logging/logger';
+import { AuthShell } from '../components/layout/AuthShell';
 
 export function Login() {
   const [email, setEmail] = useState('');
@@ -71,65 +72,61 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[color:var(--surface)] px-4">
-      <div className="card w-full max-w-md">
-        <div className="mb-8">
-          <div className="page-kicker">Blueberry Hills</div>
-          <h1 className="page-title mt-2">Staff sign in</h1>
-          <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Use your work email. The stay desk opens on today.</p>
-        </div>
-
-        {error && (
-          <div className="banner-error mb-4" role="alert">
-            {error === 'Invalid credentials' ? 'That email or password was not accepted.' : error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="label" htmlFor="staff-email">Work email</label>
-            <input
-              id="staff-email"
-              type="email"
-              required
-              autoComplete="username"
-              className="input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="staff-password">Password</label>
-            <input
-              id="staff-password"
-              type="password"
-              required
-              className="input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </div>
-          <button type="submit" disabled={loading} className="btn btn-primary w-full">
-            {loading ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
-
-        {providers.length > 0 && (
-          <div className="mt-6 space-y-2">
-            <div className="flex items-center gap-3 text-xs text-[color:var(--ink-soft)]">
-              <span className="h-px flex-1 bg-black/10" />
-              <span>or</span>
-              <span className="h-px flex-1 bg-black/10" />
-            </div>
-            {providers.map((provider) => (
-              <button key={provider} type="button" className="btn w-full" onClick={() => void social(provider)}>
-                Continue with {PROVIDER_LABELS[provider]}
-              </button>
-            ))}
-          </div>
-        )}
+    <AuthShell>
+      <div className="mb-8">
+        <div className="page-kicker">Stay desk</div>
+        <h1 className="page-title">Staff sign in</h1>
+        <p className="page-lead">Use your work email. The stay desk opens on today.</p>
       </div>
-    </div>
+
+      {error && (
+        <div className="banner-error mb-5" role="alert">
+          {error === 'Invalid credentials' ? 'That email or password was not accepted.' : error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div>
+          <label className="label" htmlFor="staff-email">Work email</label>
+          <input
+            id="staff-email"
+            type="email"
+            required
+            autoComplete="username"
+            className="input"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className="label" htmlFor="staff-password">Password</label>
+          <input
+            id="staff-password"
+            type="password"
+            required
+            className="input"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+          />
+        </div>
+        <button type="submit" disabled={loading} className="btn btn-primary w-full">
+          {loading ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+
+      {providers.length > 0 && (
+        <div className="space-y-2">
+          <div className="auth-divider">or</div>
+          {providers.map((provider) => (
+            <button key={provider} type="button" className="btn w-full" onClick={() => void social(provider)}>
+              Continue with {PROVIDER_LABELS[provider]}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p className="auth-foot">For the Blueberry Hills team. Ask the owner if you need access.</p>
+    </AuthShell>
   );
 }

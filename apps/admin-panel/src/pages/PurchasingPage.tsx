@@ -111,14 +111,18 @@ export function PurchasingPage() {
 
   return (
     <div className="page">
-      <div className="page-kicker">Stores</div>
-      <h1 className="display text-4xl mt-1 mb-6">Purchasing and par levels</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Stores</div>
+          <h1 className="page-title">Purchasing and par levels</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
       <div className="card mb-6">
         <h2 className="text-lg mb-3">Supplier</h2>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3 sm:flex-nowrap">
           <input className="input" value={supplierName} onChange={(event) => setSupplierName(event.target.value)} />
-          <button className="btn btn-primary" onClick={() => void addSupplier()}>Add supplier</button>
+          <button className="btn btn-primary shrink-0" onClick={() => void addSupplier()}>Add supplier</button>
         </div>
         <ul className="mt-3 text-sm">
           {data?.suppliers.map((supplier) => <li key={supplier.id}>{supplier.name}</li>)}
@@ -131,7 +135,7 @@ export function PurchasingPage() {
         </div>
         <ul className="space-y-3">
           {data?.stock.map((item) => (
-            <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <span>{item.name} · {item.quantityOnHand} {item.unit}{item.belowPar ? ' · below par' : ''}</span>
               <label className="flex items-center gap-2">
                 Par
@@ -154,7 +158,7 @@ export function PurchasingPage() {
             <li key={order.id} className="flex items-center justify-between">
               <span>{order.status}</span>
               {order.status === 'ORDERED' && (
-                <button className="btn border" onClick={() => void receive(order.id)}>Receive</button>
+                <button className="btn" onClick={() => void receive(order.id)}>Receive</button>
               )}
             </li>
           ))}

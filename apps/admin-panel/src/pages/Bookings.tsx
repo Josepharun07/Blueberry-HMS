@@ -131,11 +131,11 @@ export function Bookings() {
 
   return (
     <div className="page">
-      <div className="flex justify-between items-center mb-6">
+      <div className="page-header">
         <div>
           <div className="page-kicker">Reservation management</div>
           <h1 className="page-title">Reservations</h1>
-          <p className="mt-2 text-sm text-[color:var(--ink-soft)]">Open a stay to settle the folio. The list is for finding the guest.</p>
+          <p className="page-lead">Open a stay to settle the folio. The list is for finding the guest.</p>
         </div>
         <button className="btn btn-primary" onClick={() => setIsCreateOpen(true)}>
           New reservation
@@ -146,28 +146,28 @@ export function Bookings() {
         <table className="min-w-full divide-y divide-[color:var(--line)]">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Confirmation
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Guest
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Room
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Check-in / Check-out
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Status
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Payment
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Total
               </th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              <th className="px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">
                 Actions
               </th>
             </tr>
@@ -175,65 +175,65 @@ export function Bookings() {
           <tbody className="bg-white divide-y divide-gray-200">
             {bookings?.map((booking) => (
               <tr key={booking.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   {booking.confirmationNumber}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900">
                     {booking.guest.firstName} {booking.guest.lastName}
                   </div>
                   <div className="text-sm text-gray-500">{booking.guest.phone}</div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-4 whitespace-nowrap">
                   <div className="text-sm font-medium text-gray-900">
                     Room {booking.room.roomNumber}
                   </div>
                   <div className="text-sm text-gray-500">{booking.room.type}</div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-4 whitespace-nowrap">
                   <div className="text-sm text-gray-900">{booking.checkInDate}</div>
                   <div className="text-sm text-gray-500">{booking.checkOutDate}</div>
-                  <div className="text-xs text-gray-400">{booking.numberOfNights} nights</div>
+                  <div className="text-xs text-gray-500">{booking.numberOfNights} nights</div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-4 whitespace-nowrap">
                   <StatusChip value={booking.status} label={bookingStatusLabel(booking.status)} />
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">
+                <td className="px-4 py-4 whitespace-nowrap">
                   <StatusChip value={booking.paymentStatus} />
                   <div className="text-xs text-gray-500 mt-1">
                     ₹{booking.paidAmount} / ₹{booking.totalAmount}
                   </div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                <td className="px-4 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                   ₹{booking.totalAmount}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <td className="px-4 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <div className="flex flex-col gap-1 items-end">
-                    <div className="flex gap-2">
-                      <Link to={`/reservations/${booking.id}`} className="text-primary-600 hover:text-primary-900">
+                    <div className="flex items-center gap-3">
+                      <Link to={`/reservations/${booking.id}`} className="text-link">
                         View
                       </Link>
                       <button
                         onClick={() => setInvoiceBookingId(booking.id)}
-                        className="text-primary-600 hover:text-primary-900"
+                        className="text-link"
                       >
                         Bill
                       </button>
                       {booking.paymentStatus !== 'PAID' && booking.status !== 'CANCELLED' && (
                         <button 
                           onClick={() => handleRecordPayment(booking)}
-                          className="text-green-600 hover:text-green-900"
+                          className="font-semibold text-green-700 underline underline-offset-4 hover:text-green-900"
                         >
                           Payment
                         </button>
                       )}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex items-center gap-3">
                       {booking.status === 'PENDING' && (
                         <button
                           onClick={() => handleConfirm(booking.id, booking.confirmationNumber)}
                           disabled={actionLoading === booking.id}
-                          className="text-green-600 hover:text-green-900 disabled:opacity-50"
+                          className="font-semibold text-green-700 underline underline-offset-4 hover:text-green-900 disabled:opacity-50"
                         >
                           {actionLoading === booking.id ? 'Processing...' : 'Confirm request'}
                         </button>
@@ -242,7 +242,7 @@ export function Bookings() {
                         <button 
                           onClick={() => handleCheckIn(booking.id)}
                           disabled={actionLoading === booking.id}
-                          className="text-green-600 hover:text-green-900 disabled:opacity-50"
+                          className="font-semibold text-green-700 underline underline-offset-4 hover:text-green-900 disabled:opacity-50"
                         >
                           {actionLoading === booking.id ? 'Processing...' : 'Check In'}
                         </button>
@@ -251,7 +251,7 @@ export function Bookings() {
                         <button 
                           onClick={() => handleCheckOut(booking.id)}
                           disabled={actionLoading === booking.id}
-                          className="text-blue-600 hover:text-blue-900 disabled:opacity-50"
+                          className="text-link disabled:opacity-50"
                         >
                           {actionLoading === booking.id ? 'Processing...' : 'Check Out'}
                         </button>
@@ -260,7 +260,7 @@ export function Bookings() {
                         <button 
                           onClick={() => handleCancel(booking.id, booking.confirmationNumber)}
                           disabled={actionLoading === booking.id}
-                          className="text-red-600 hover:text-red-900 disabled:opacity-50"
+                          className="font-semibold text-red-700 underline underline-offset-4 hover:text-red-900 disabled:opacity-50"
                         >
                           {actionLoading === booking.id ? 'Processing...' : 'Cancel'}
                         </button>

@@ -110,10 +110,15 @@ export function Guests() {
 
   return (
     <div className="page">
-      <h1 className="mb-6 text-3xl font-bold text-gray-900">Guests</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Guest services</div>
+          <h1 className="page-title">Guests</h1>
+        </div>
+      </div>
+      {error && <div className="banner-error mb-4">{error}</div>}
 
-      <form onSubmit={(event) => void createGuest(event)} className="mb-8 grid gap-3 rounded-lg bg-white p-4 shadow md:grid-cols-5">
+      <form onSubmit={(event) => void createGuest(event)} className="card mb-8 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
         <input className="input" placeholder="First name" value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} required />
         <input className="input" placeholder="Last name" value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} required />
         <input className="input" type="email" placeholder="Email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required />
@@ -126,13 +131,13 @@ export function Guests() {
         <button className="btn btn-primary" type="button" onClick={() => void search()}>Search</button>
       </div>
 
-      <div className="overflow-hidden rounded-lg bg-white shadow">
+      <div className="card overflow-x-auto p-0">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Name</th>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Phone</th>
-              <th className="px-6 py-3 text-left text-xs font-medium uppercase text-gray-500">Email</th>
+              <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">Name</th>
+              <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">Phone</th>
+              <th className="px-6 py-3 text-left text-[11px] font-semibold uppercase tracking-[0.1em] text-gray-500">Email</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
@@ -142,7 +147,7 @@ export function Guests() {
                 <td className="px-6 py-4 text-sm text-gray-700">{guest.phone}</td>
                 <td className="px-6 py-4 text-sm text-gray-700">{guest.email}</td>
                 <td className="px-6 py-4 text-right text-sm">
-                  <button type="button" className="text-primary-600" onClick={() => void openGuest(guest)}>Identity</button>
+                  <button type="button" className="text-link" onClick={() => void openGuest(guest)}>Identity</button>
                 </td>
               </tr>
             ))}
@@ -151,8 +156,8 @@ export function Guests() {
       </div>
 
       {selected && (
-        <form onSubmit={(event) => void saveIdentity(event)} className="mt-6 grid gap-3 rounded-lg bg-white p-4 shadow md:grid-cols-2">
-          <h2 className="md:col-span-2 text-lg font-semibold text-gray-900">
+        <form onSubmit={(event) => void saveIdentity(event)} className="card mt-6 grid gap-3 md:grid-cols-2">
+          <h2 className="md:col-span-2 text-lg">
             Identity for {selected.firstName} {selected.lastName}
           </h2>
           <p className="md:col-span-2 text-sm text-gray-600">Check-in is refused until an identity type and number are saved.</p>

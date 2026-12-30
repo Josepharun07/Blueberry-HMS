@@ -114,17 +114,17 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
   return (
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
-        <div className="fixed inset-0 bg-black/25" />
+        <div className="fixed inset-0 bg-primary-950/40" />
         <div className="fixed inset-0 overflow-y-auto">
           <div className="flex min-h-full items-center justify-center p-4">
-            <Dialog.Panel className="w-full max-w-lg rounded-lg bg-white p-6 shadow">
+            <Dialog.Panel className="card w-full max-w-lg shadow-xl">
               <Dialog.Title className="text-lg font-semibold text-gray-900">New booking</Dialog.Title>
               <p className="mt-1 text-sm text-gray-600">
                 Search open rooms for the stay, then let the server set the rate, tax, and total.
               </p>
 
               {error && (
-                <div className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                <div className="banner-error mt-4">
                   {error}
                 </div>
               )}
@@ -194,7 +194,7 @@ export function CreateBookingModal({ isOpen, onClose, onCreated }: CreateBooking
                 )}
               </div>
 
-              <div className="mt-6 flex justify-end gap-2">
+              <div className="mt-6 flex flex-wrap justify-end gap-2">
                 <button type="button" className="btn" onClick={onClose}>Close</button>
                 <button type="button" className="btn" disabled={loading || !guestId || !roomId} onClick={() => void requestQuote()}>
                   Quote

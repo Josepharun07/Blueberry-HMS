@@ -1,12 +1,12 @@
 const TONES: Record<string, string> = {
-  CONFIRMED: 'bg-[#e7eef3] text-[#1f4d6b]',
-  CHECKED_IN: 'bg-[#e5f4ec] text-[#1d6a49]',
-  CHECKED_OUT: 'bg-[#eeeae3] text-[#4d5968]',
-  CANCELLED: 'bg-[#f8e8e8] text-[#8f2d2d]',
-  NO_SHOW: 'bg-[#f8e8e8] text-[#8f2d2d]',
-  PAID: 'bg-[#e5f4ec] text-[#1d6a49]',
-  PARTIAL: 'bg-[#f8efd8] text-[#8a5a12]',
-  PENDING: 'bg-[#f8e8e8] text-[#8f2d2d]',
+  CONFIRMED: 'tone-info',
+  CHECKED_IN: 'tone-ok',
+  CHECKED_OUT: 'tone-neutral',
+  CANCELLED: 'tone-danger',
+  NO_SHOW: 'tone-danger',
+  PAID: 'tone-ok',
+  PARTIAL: 'tone-warn',
+  PENDING: 'tone-danger',
 };
 
 const LABELS: Record<string, string> = {
@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = {
 
 export function StatusChip({ value, label }: Readonly<{ value: string; label?: string }>) {
   return (
-    <span className={`status-chip ${TONES[value] ?? 'bg-[#eeeae3] text-[#4d5968]'}`}>
+    <span className={`status-chip ${TONES[value] ?? 'tone-neutral'}`}>
       {label ?? LABELS[value] ?? value}
     </span>
   );

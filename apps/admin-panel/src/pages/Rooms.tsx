@@ -88,12 +88,15 @@ export function Rooms() {
 
   return (
     <div className="page">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">Rooms</h1>
+      <div className="page-header">
+        <div>
+          <div className="page-kicker">Stays</div>
+          <h1 className="page-title">Rooms</h1>
+        </div>
         <button className="btn btn-primary">+ Add Room</button>
       </div>
 
-      <div className="mb-6 flex gap-2 overflow-x-auto pb-2">
+      <div className="tab-list mb-6">
         {STATUS_FILTERS.map((filter) => {
           const count = filter.value === 'ALL' 
             ? rooms?.length 
@@ -103,14 +106,11 @@ export function Rooms() {
             <button
               key={filter.value}
               onClick={() => setStatusFilter(filter.value)}
-              className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
-                statusFilter === filter.value
-                  ? 'bg-primary-600 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              aria-pressed={statusFilter === filter.value}
+              className={`tab ${statusFilter === filter.value ? 'tab-active' : ''}`}
             >
               {filter.label}
-              <span className="ml-2 px-2 py-0.5 bg-white bg-opacity-20 rounded-full text-xs">
+              <span className="ml-2 rounded bg-[color:var(--muted)] px-1.5 py-0.5 text-xs text-[color:var(--ink-soft)]">
                 {count}
               </span>
             </button>
@@ -123,21 +123,21 @@ export function Rooms() {
           No rooms found with status: {statusFilter}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {filteredRooms.map((room) => (
             <div
               key={room.id}
-              className="bg-white rounded-lg shadow p-4 hover:shadow-md transition-shadow"
+              className="card flex flex-col transition-colors hover:border-[color:var(--line-strong)]"
             >
-              <div className="flex justify-between items-start mb-2">
+              <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-lg font-semibold text-gray-900">
+                  <h3 className="text-lg">
                     Room {room.roomNumber}
                   </h3>
                   <p className="text-sm text-gray-500">Floor {room.floor}</p>
                 </div>
                 <span
-                  className={`px-2 py-1 text-xs font-semibold rounded-full ${getStatusColor(
+                  className={`status-chip ${getStatusColor(
                     room.status
                   )}`}
                 >
@@ -151,16 +151,16 @@ export function Rooms() {
                 <p className="font-semibold text-gray-900">₹{room.basePrice}/night</p>
               </div>
 
-              <div className="mt-4 flex gap-2">
+              <div className="mt-auto flex gap-2 pt-4">
                 <button
                   onClick={() => handleViewDetails(room)}
-                  className="flex-1 text-xs py-2 px-3 bg-gray-100 hover:bg-gray-200 rounded"
+                  className="btn flex-1 !px-2 !text-xs"
                 >
                   View Details
                 </button>
                 <button
                   onClick={() => handleChangeStatus(room)}
-                  className="flex-1 text-xs py-2 px-3 bg-primary-100 text-primary-700 hover:bg-primary-200 rounded"
+                  className="btn btn-primary flex-1 !px-2 !text-xs"
                 >
                   Change Status
                 </button>

@@ -49,10 +49,10 @@ export function InvoiceModal({
   return (
     <Transition appear show={isOpen} as={Fragment}>
       <Dialog as="div" className="relative z-50" onClose={onClose}>
-        <div className="fixed inset-0 bg-black/25" />
+        <div className="fixed inset-0 bg-primary-950/40" />
         <div className="fixed inset-0 overflow-y-auto">
           <div className="flex min-h-full items-center justify-center p-4">
-            <Dialog.Panel className="card w-full max-w-lg">
+            <Dialog.Panel className="card w-full max-w-lg shadow-xl">
               <Dialog.Title className="text-lg font-semibold text-gray-900">Bill</Dialog.Title>
               {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
               {invoice && (

@@ -13,7 +13,7 @@ export function OfflineBanner() {
   }, []);
   if (!offline) return null;
   return (
-    <div role="status" className="px-4 py-2.5 text-center text-sm text-white bg-[color:var(--accent)]">
+    <div role="status" className="border-b-2 border-[color:var(--leaf-light)] bg-[color:var(--accent)] px-4 py-2.5 text-center text-sm text-white">
       You appear to be offline. The desk needs an internet connection to load rooms, reservations, and payments.
     </div>
   );

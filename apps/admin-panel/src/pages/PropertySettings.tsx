@@ -59,11 +59,11 @@ export function PropertySettings() {
 
   return (
     <div className="page">
-      <h1 className="mb-6 text-3xl font-bold text-gray-900">Property</h1>
-      {error && <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {saved && <div className="mb-4 rounded border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-700">{saved}</div>}
+      <h2 className="mb-4 text-2xl">Property</h2>
+      {error && <div className="banner-error mb-4">{error}</div>}
+      {saved && <div className="banner-ok mb-4">{saved}</div>}
       {property && (
-        <form onSubmit={(event) => void save(event)} className="max-w-lg space-y-3 rounded-lg bg-white p-4 shadow">
+        <form onSubmit={(event) => void save(event)} className="card max-w-lg space-y-3">
           <label className="label">Name</label>
           <input className="input" value={property.name} onChange={(event) => setProperty({ ...property, name: event.target.value })} />
           <label className="label">Phone</label>

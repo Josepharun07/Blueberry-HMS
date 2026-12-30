@@ -47,7 +47,7 @@ export function RoomDetailsModal({ room, isOpen, onClose }: RoomDetailsModalProp
           leaveFrom="opacity-100"
           leaveTo="opacity-0"
         >
-          <div className="fixed inset-0 bg-black bg-opacity-25" />
+          <div className="fixed inset-0 bg-primary-950/40" />
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-y-auto">
@@ -61,8 +61,8 @@ export function RoomDetailsModal({ room, isOpen, onClose }: RoomDetailsModalProp
               leaveFrom="opacity-100 scale-100"
               leaveTo="opacity-0 scale-95"
             >
-              <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded-lg bg-white shadow-xl transition-all">
-                <div className="bg-primary-600 px-6 py-4 text-white">
+              <Dialog.Panel className="w-full max-w-2xl transform overflow-hidden rounded bg-white shadow-xl transition-all">
+                <div className="on-deep bg-[color:var(--deep)] px-6 py-5 text-white">
                   <Dialog.Title className="text-xl font-semibold">
                     Room {room.roomNumber}
                   </Dialog.Title>
@@ -75,13 +75,13 @@ export function RoomDetailsModal({ room, isOpen, onClose }: RoomDetailsModalProp
                   <div className="flex items-start justify-between">
                     <div>
                       <h3 className="text-sm font-semibold text-gray-700 mb-2">Current Status</h3>
-                      <span className={`px-3 py-1 text-sm font-semibold rounded-full ${getStatusColor(room.status)}`}>
+                      <span className={`status-chip ${getStatusColor(room.status)}`}>
                         {room.status}
                       </span>
                     </div>
                     <div>
                       <h3 className="text-sm font-semibold text-gray-700 mb-2">Active</h3>
-                      <span className={`px-3 py-1 text-sm font-semibold rounded-full ${
+                      <span className={`status-chip ${
                         room.isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}>
                         {room.isActive ? 'Yes' : 'No'}
@@ -127,7 +127,7 @@ export function RoomDetailsModal({ room, isOpen, onClose }: RoomDetailsModalProp
                         {room.amenities.map((amenity, index) => (
                           <span
                             key={index}
-                            className="px-3 py-1 bg-blue-50 text-blue-700 text-sm rounded-full"
+                            className="rounded bg-[color:var(--accent-soft)] px-3 py-1 text-sm text-[color:var(--accent-strong)]"
                           >
                             {amenity}
                           </span>
@@ -140,14 +140,14 @@ export function RoomDetailsModal({ room, isOpen, onClose }: RoomDetailsModalProp
                 <div className="bg-gray-50 px-6 py-4 flex justify-end gap-3">
                   <button
                     type="button"
-                    className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded hover:bg-gray-50"
+                    className="btn"
                     onClick={onClose}
                   >
                     Close
                   </button>
                   <button
                     type="button"
-                    className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded hover:bg-primary-700"
+                    className="btn btn-primary"
                   >
                     Edit Room
                   </button>
