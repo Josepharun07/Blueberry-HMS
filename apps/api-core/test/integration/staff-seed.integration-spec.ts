@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import * as path from 'path';
+import * as path from 'node:path';
 import * as dotenv from 'dotenv';
 import * as bcrypt from 'bcryptjs';
 import type { INestApplication } from '@nestjs/common';
@@ -45,7 +45,9 @@ run('production staff seeding', () => {
   it('creates missing staff once and never rewrites them', async () => {
     const [roomsBefore] = await ds.query('select count(*)::int as n from rooms');
     const results = await Promise.all([seedProductionStaff(ds, env), seedProductionStaff(ds, env)]);
-    expect(results.flat().sort()).toEqual([UserRole.FRONT_DESK, UserRole.SUPER_ADMIN].sort());
+    const created = results.flat();
+    expect(created).toHaveLength(2);
+    expect(created).toEqual(expect.arrayContaining([UserRole.FRONT_DESK, UserRole.SUPER_ADMIN]));
 
     const first = await rows();
     expect(first).toHaveLength(2);
