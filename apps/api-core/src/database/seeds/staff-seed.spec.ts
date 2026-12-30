@@ -7,6 +7,7 @@ import { Property } from '../../modules/property/entities/property.entity';
 import { User } from '../../modules/user/entities/user.entity';
 import {
   STAFF_SEED_ACCOUNTS,
+  readAdminSeedAccount,
   readStaffSeedAccounts,
   seedProductionStaff,
   seedStaffOnVercel,
@@ -58,7 +59,7 @@ function fakeDatabase(existing: string[] = [], property: { id: string } | null =
 const logger = () => ({ log: jest.fn(), warn: jest.fn() });
 
 describe('staff seed', () => {
-  it('reads the four staff email and password pairs', () => {
+  it('reads the four local staff email and password pairs', () => {
     const env = seedEnv();
     env.SEED_DESK_EMAIL = '  Desk@Example.com ';
     const accounts = readStaffSeedAccounts(env);
@@ -67,6 +68,20 @@ describe('staff seed', () => {
     ]);
     expect(accounts[1]).toMatchObject({ email: 'desk@example.com', password: env.SEED_DESK_PASSWORD });
     expect(readStaffSeedAccounts({})).toEqual([]);
+  });
+
+  it('reads only the admin credentials for production', () => {
+    const env = seedEnv();
+    env.SEED_ADMIN_EMAIL = '  Admin@Example.com ';
+    const account = readAdminSeedAccount(env);
+    expect(account).toMatchObject({
+      email: 'admin@example.com',
+      password: env.SEED_ADMIN_PASSWORD,
+      role: UserRole.SUPER_ADMIN,
+    });
+    expect(() => readAdminSeedAccount({ SEED_DESK_EMAIL: env.SEED_DESK_EMAIL, SEED_DESK_PASSWORD: env.SEED_DESK_PASSWORD })).toThrow('SEED_ADMIN_EMAIL');
+    expect(() => readAdminSeedAccount({ SEED_ADMIN_EMAIL: 'admin@example.com' })).toThrow('SEED_ADMIN_PASSWORD');
+    expect(() => readAdminSeedAccount({ SEED_ADMIN_PASSWORD: env.SEED_ADMIN_PASSWORD })).toThrow('SEED_ADMIN_EMAIL');
   });
 
   it('uses the default local email only when asked', () => {
@@ -86,28 +101,37 @@ describe('staff seed', () => {
     const env = seedEnv();
     env.SEED_DESK_EMAIL = env.SEED_ADMIN_EMAIL;
     expect(() => readStaffSeedAccounts(env)).toThrow('must be different');
+    expect(() => readAdminSeedAccount({ SEED_ADMIN_EMAIL: 'admin@example.com', SEED_ADMIN_PASSWORD: 'short' })).toThrow('SEED_ADMIN_PASSWORD must be at least 12 characters');
+    expect(() => readAdminSeedAccount({ ...env, SEED_ADMIN_EMAIL: 'nope' })).toThrow('must be an email address');
   });
 
-  it('hashes new passwords and leaves existing accounts alone', async () => {
+  it('hashes a new admin password and ignores the other staff seed variables', async () => {
     const env = seedEnv();
-    const db = fakeDatabase(['ADMIN@blueberryhillsmunnar.in', 'manager@blueberryhillsmunnar.in', 'housekeeping@blueberryhillsmunnar.in']);
-    await expect(seedProductionStaff(db.dataSource, env)).resolves.toEqual([UserRole.FRONT_DESK]);
+    const db = fakeDatabase();
+    await expect(seedProductionStaff(db.dataSource, env)).resolves.toEqual([UserRole.SUPER_ADMIN]);
     expect(db.select.withDeleted).toHaveBeenCalled();
     expect(db.inserted).toHaveLength(1);
     const [row] = db.inserted;
     expect(row).toMatchObject({
-      email: 'concierge@blueberryhillsmunnar.in',
-      role: UserRole.FRONT_DESK,
+      email: 'admin@blueberryhillsmunnar.in',
+      role: UserRole.SUPER_ADMIN,
       status: UserStatus.ACTIVE,
       propertyId: 'property-1',
     });
     expect(String(row.password)).toMatch(/^\$2b\$12\$/);
-    await expect(bcrypt.compare(env.SEED_DESK_PASSWORD, String(row.password))).resolves.toBe(true);
+    await expect(bcrypt.compare(env.SEED_ADMIN_PASSWORD, String(row.password))).resolves.toBe(true);
     expect(new Set(db.getRepository.mock.calls.map(([entity]) => entity))).toEqual(new Set([User, Property]));
   });
 
+  it('leaves an existing admin account alone', async () => {
+    const env = seedEnv();
+    const db = fakeDatabase(['ADMIN@blueberryhillsmunnar.in']);
+    await expect(seedProductionStaff(db.dataSource, env)).resolves.toEqual([]);
+    expect(db.inserted).toHaveLength(0);
+  });
+
   it('runs only on Vercel production', async () => {
-    const db = fakeDatabase(STAFF_SEED_ACCOUNTS.map((account) => account.email));
+    const db = fakeDatabase(['admin@blueberryhillsmunnar.in']);
     await seedStaffOnVercel(db.dataSource, logger(), { ...seedEnv(), VERCEL_ENV: 'preview' });
     expect(db.getRepository).not.toHaveBeenCalled();
     await seedStaffOnVercel(db.dataSource, logger(), seedEnv());
@@ -118,7 +142,7 @@ describe('staff seed', () => {
   it('logs created roles and swallows failures', async () => {
     const env = seedEnv();
     const created = logger();
-    const db = fakeDatabase(STAFF_SEED_ACCOUNTS.slice(1).map((account) => account.email));
+    const db = fakeDatabase();
     await seedStaffOnVercel(db.dataSource, created, env);
     expect(created.log).toHaveBeenCalledWith('Staff account created for SUPER_ADMIN', 'StaffSeed');
 
