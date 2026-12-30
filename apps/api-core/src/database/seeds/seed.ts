@@ -2,12 +2,9 @@ import * as path from 'path';
 import * as dotenv from 'dotenv';
 import { NestFactory } from '@nestjs/core';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import * as bcrypt from 'bcryptjs';
 import { AppModule } from '../../app.module';
 import { Room, RoomStatus, RoomType } from '../../modules/rooms/entities/room.entity';
-import { User } from '../../modules/user/entities/user.entity';
 import { UserRole } from '../../common/enums/user-role.enum';
-import { UserStatus } from '../../common/enums/user-status.enum';
 import { Property } from '../../modules/property/entities/property.entity';
 import { Guest } from '../../modules/guests/entities/guest.entity';
 import { Booking, BookingStatus, PaymentStatus } from '../../modules/bookings/entities/booking.entity';
@@ -28,6 +25,15 @@ import { SpaService } from '../../modules/wellness/entities/spa-service.entity';
 import { ActivitySession } from '../../modules/wellness/entities/activity-session.entity';
 import { StayPackage } from '../../modules/wellness/entities/stay-package.entity';
 import { PackageInclusion } from '../../modules/wellness/entities/package-inclusion.entity';
+import {
+  STAFF_SEED_ACCOUNTS,
+  assertUniqueEmails,
+  createMissingStaff,
+  seedPassword,
+  seedProductionStaff,
+  staffSeedAccount,
+  type StaffSeedAccount,
+} from './staff-seed';
 
 dotenv.config({ path: path.resolve(__dirname, '../../../../../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
@@ -45,34 +51,42 @@ async function seed() {
     console.log('SEED_ENABLED is not true. Nothing was written.');
     return;
   }
-  if (process.env.NODE_ENV === 'production' && process.env.SEED_ALLOW_PRODUCTION !== 'true') {
+  const production = process.env.NODE_ENV === 'production' || process.env.VERCEL === '1';
+  if (production && process.env.SEED_ALLOW_PRODUCTION !== 'true') {
     throw new Error('Refusing to seed production. Set SEED_ALLOW_PRODUCTION=true to override.');
   }
-
-  const email = required('SEED_ADMIN_EMAIL');
-  const password = required('SEED_ADMIN_PASSWORD');
-  const firstName = required('SEED_ADMIN_FIRST_NAME');
-  const lastName = required('SEED_ADMIN_LAST_NAME');
-  if (password.length < 12) {
-    throw new Error('SEED_ADMIN_PASSWORD must be at least 12 characters');
-  }
-  const deskPassword = required('SEED_DESK_PASSWORD');
-  const housekeepingPassword = required('SEED_HOUSEKEEPING_PASSWORD');
-  const managerPassword = required('SEED_MANAGER_PASSWORD');
-  const kitchenPassword = process.env.SEED_KITCHEN_PASSWORD?.trim() ?? '';
-  for (const [name, value] of [
-    ['SEED_DESK_PASSWORD', deskPassword],
-    ['SEED_HOUSEKEEPING_PASSWORD', housekeepingPassword],
-    ['SEED_MANAGER_PASSWORD', managerPassword],
-  ] as const) {
-    if (value.length < 12) {
-      throw new Error(`${name} must be at least 12 characters`);
+  if (production) {
+    const productionApp = await NestFactory.createApplicationContext(AppModule);
+    try {
+      for (const role of await seedProductionStaff(productionApp.get(DataSource), process.env)) {
+        console.log(`Staff account created for ${role}`);
+      }
+      console.log('Production seeding creates missing staff accounts only.');
+    } finally {
+      await productionApp.close();
     }
+    return;
   }
+
+  required('SEED_ADMIN_EMAIL');
+  required('SEED_ADMIN_FIRST_NAME');
+  required('SEED_ADMIN_LAST_NAME');
+  const staff: StaffSeedAccount[] = STAFF_SEED_ACCOUNTS.map((account) =>
+    staffSeedAccount(process.env, account, { defaultEmail: true }),
+  );
+  if (process.env.SEED_KITCHEN_PASSWORD?.trim()) {
+    staff.push({
+      email: 'kitchen@blueberryhillsmunnar.in',
+      password: seedPassword(process.env, 'SEED_KITCHEN_PASSWORD'),
+      firstName: 'Ravi',
+      lastName: 'Menon',
+      role: UserRole.KITCHEN,
+    });
+  }
+  assertUniqueEmails(staff);
 
   const app = await NestFactory.createApplicationContext(AppModule);
   const roomRepo = app.get(getRepositoryToken(Room));
-  const userRepo = app.get(getRepositoryToken(User));
   const propertyRepo = app.get(getRepositoryToken(Property));
   const guestRepo = app.get(getRepositoryToken(Guest));
   const bookingRepo = app.get(getRepositoryToken(Booking));
@@ -101,65 +115,8 @@ async function seed() {
     console.log('Property created');
   }
 
-  const staff = [
-    { email, password, firstName, lastName, role: UserRole.SUPER_ADMIN },
-    {
-      email: 'concierge@blueberryhillsmunnar.in',
-      password: deskPassword,
-      firstName: 'Meera',
-      lastName: 'Nair',
-      role: UserRole.FRONT_DESK,
-    },
-    {
-      email: 'housekeeping@blueberryhillsmunnar.in',
-      password: housekeepingPassword,
-      firstName: 'Anil',
-      lastName: 'Kumar',
-      role: UserRole.HOUSEKEEPING,
-    },
-    {
-      email: 'manager@blueberryhillsmunnar.in',
-      password: managerPassword,
-      firstName: 'Sara',
-      lastName: 'Thomas',
-      role: UserRole.MANAGER,
-    },
-  ];
-  if (kitchenPassword) {
-    if (kitchenPassword.length < 12) {
-      throw new Error('SEED_KITCHEN_PASSWORD must be at least 12 characters');
-    }
-    staff.push({
-      email: 'kitchen@blueberryhillsmunnar.in',
-      password: kitchenPassword,
-      firstName: 'Ravi',
-      lastName: 'Menon',
-      role: UserRole.KITCHEN,
-    });
-  }
-
-  for (const person of staff) {
-    const existing = await userRepo.findOne({ where: { email: person.email } });
-    if (!existing) {
-      await userRepo.save(
-        userRepo.create({
-          email: person.email,
-          password: await bcrypt.hash(person.password, 12),
-          firstName: person.firstName,
-          lastName: person.lastName,
-          role: person.role,
-          status: UserStatus.ACTIVE,
-          propertyId: property.id,
-        }),
-      );
-      console.log(`Staff account created for ${person.role}`);
-    } else {
-      existing.propertyId = property.id;
-      existing.password = await bcrypt.hash(person.password, 12);
-      existing.role = person.role;
-      existing.status = UserStatus.ACTIVE;
-      await userRepo.save(existing);
-    }
+  for (const role of await createMissingStaff(dataSource, property.id, staff)) {
+    console.log(`Staff account created for ${role}`);
   }
 
   if ((await roomRepo.count()) === 0) {

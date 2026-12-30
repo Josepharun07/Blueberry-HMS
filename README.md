@@ -214,6 +214,7 @@ Production environment (set in Vercel, never committed):
 - `PUBLIC_API_REQUIRE_GATEWAY=true` once the public site is confirmed working
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`
 - `SUPABASE_SECRET_KEY` on **this** project only
+- Optional staff seed pairs `SEED_ADMIN_*`, `SEED_DESK_*`, `SEED_MANAGER_*`, and `SEED_HOUSEKEEPING_*` (`EMAIL` and `PASSWORD`), scoped to Production, with each password stored as a Secret
 
 The public website is a separate Vercel project (`bbh-public-site`) on https://blueberryhillsmunnar.in.
 
@@ -262,17 +263,21 @@ pnpm dev
 | Staff desk | http://localhost:5173 |
 | In-repo guest UI | http://localhost:5174 |
 
-### Demo accounts (local seed only)
+### Seed accounts
 
 | Role | Email | Password |
 | --- | --- | --- |
 | Super admin | value of `SEED_ADMIN_EMAIL` (example: `admin@blueberryhillsmunnar.in`) | `SEED_ADMIN_PASSWORD` |
-| Front desk | `concierge@blueberryhillsmunnar.in` | `SEED_DESK_PASSWORD` |
-| Manager | `manager@blueberryhillsmunnar.in` | `SEED_MANAGER_PASSWORD` |
-| Housekeeping | `housekeeping@blueberryhillsmunnar.in` | `SEED_HOUSEKEEPING_PASSWORD` |
-| Kitchen (optional) | `kitchen@blueberryhillsmunnar.in` | `SEED_KITCHEN_PASSWORD` |
+| Front desk | value of `SEED_DESK_EMAIL` (default: `concierge@blueberryhillsmunnar.in`) | `SEED_DESK_PASSWORD` |
+| Manager | value of `SEED_MANAGER_EMAIL` (default: `manager@blueberryhillsmunnar.in`) | `SEED_MANAGER_PASSWORD` |
+| Housekeeping | value of `SEED_HOUSEKEEPING_EMAIL` (default: `housekeeping@blueberryhillsmunnar.in`) | `SEED_HOUSEKEEPING_PASSWORD` |
+| Kitchen (optional, local only) | `kitchen@blueberryhillsmunnar.in` | `SEED_KITCHEN_PASSWORD` |
 
-Passwords live only in the local or deployment environment. Seeding stays off unless `SEED_ENABLED=true`. Production seeding also requires the one-time `SEED_ALLOW_PRODUCTION=true` override; do not leave that override enabled.
+Passwords live only in the local or deployment environment and are stored as bcrypt hashes. Seeding only creates accounts whose email does not exist yet. Existing and removed accounts keep their password, role, and status.
+
+The seed command stays off unless `SEED_ENABLED=true`. In production it also requires the one-time `SEED_ALLOW_PRODUCTION=true` override and creates staff accounts only; do not leave that override enabled.
+
+On Vercel production deployments, the API checks the four `SEED_*_EMAIL` and `SEED_*_PASSWORD` pairs once per cold start and creates any missing staff account on the active property. It never adds demo data, and preview deployments skip this step. If you rename one of these staff emails in the desk, update or remove the matching Vercel variables so the old email is not created again.
 
 The publishable Supabase key in `.env.example` is meant for browsers. `SUPABASE_SECRET_KEY`, database passwords, JWT material, and seed passwords stay blank in git.
 
