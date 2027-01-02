@@ -108,12 +108,16 @@ export function AuthCallback() {
     })();
   }, [exchange]);
 
+  let title = 'Signing you in';
+  if (needsInvite) title = 'Join the stay desk';
+  else if (needsLink) title = 'Link your staff account';
+
   return (
     <AuthShell>
       <div className="space-y-5">
         <div>
           <div className="page-kicker">Stay desk</div>
-          <h1 className="page-title">{needsInvite ? 'Join the stay desk' : needsLink ? 'Link your staff account' : 'Signing you in'}</h1>
+          <h1 className="page-title">{title}</h1>
         </div>
         {error && <div className="banner-error" role="alert">{error}</div>}
         {busy && !needsLink && !needsInvite && <output className="block text-sm text-[color:var(--ink-soft)]">Checking staff access…</output>}
