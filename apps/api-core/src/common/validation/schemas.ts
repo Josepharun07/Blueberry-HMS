@@ -200,6 +200,16 @@ export const supabaseLoginSchema = z
   .strict()
   .default({});
 
+export const acceptInviteSchema = z
+  .object({
+    password: z
+      .string()
+      .min(12)
+      .max(128)
+      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, 'Password must contain uppercase, lowercase, and a number'),
+  })
+  .strict();
+
 export const accountProfileSchema = z
   .object({
     firstName: z.string().trim().min(1).max(80),

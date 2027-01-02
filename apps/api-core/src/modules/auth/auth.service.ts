@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto';
 import * as bcrypt from 'bcryptjs';
 import { User } from '../user/entities/user.entity';
 import { UserService } from '../user/user.service';
+import { StaffInviteService } from '../user/staff-invite.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { UserRole } from '../../common/enums/user-role.enum';
@@ -35,6 +36,7 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly supabase: SupabaseAuthService,
     private readonly limits: RateLimitService,
+    private readonly invites: StaffInviteService,
   ) {}
 
   async register(registerDto: RegisterDto) {
@@ -118,6 +120,24 @@ export class AuthService {
     }
     await this.linkStaff(candidate, identity, staffPassword);
     return this.startSession(candidate, res);
+  }
+
+  async pendingInvite(token: string | null) {
+    const identity = await this.supabase.verifyAccessToken(token);
+    const email = await this.supabase.confirmedEmail(identity);
+    if (!email) return { pending: false };
+    return this.invites.pendingForEmail(email);
+  }
+
+  async acceptInvite(token: string | null, password: string, res: CookieResponse) {
+    const identity = await this.supabase.verifyAccessToken(token);
+    await this.limits.consume('staff-invite-accept', identity.id, 10, 300);
+    const email = await this.supabase.confirmedEmail(identity);
+    if (!email) {
+      throw new ForbiddenException('This account does not have staff access');
+    }
+    const user = await this.invites.accept(email, identity.id, password);
+    return this.startSession(user, res);
   }
 
   private async linkStaff(user: User, identity: SupabaseIdentity, password: string) {

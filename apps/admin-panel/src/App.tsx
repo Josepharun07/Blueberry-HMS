@@ -9,7 +9,7 @@ import { apiFetch } from './lib/api/http';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PageSkeleton } from './components/common/PageSkeleton';
 import { RequireRole } from './components/common/RequireRole';
-import { canManage, canUseDesk, canUseKitchen, canUseRestaurant, canUseRooms } from './lib/roles';
+import { canManage, canManageStaff, canUseDesk, canUseKitchen, canUseRestaurant, canUseRooms } from './lib/roles';
 import { OfflineBanner } from './components/common/OfflineBanner';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
@@ -33,6 +33,7 @@ const InsightsPage = lazy(() => import('./pages/InsightsPage').then((module) => 
 const NotFoundPage = lazy(() => import('./pages/ErrorPages').then((module) => ({ default: module.NotFoundPage })));
 const GuestSitePage = lazy(() => import('./pages/GuestSitePage').then((module) => ({ default: module.GuestSitePage })));
 const Staff = lazy(() => import('./pages/Staff').then((module) => ({ default: module.Staff })));
+const StaffInvite = lazy(() => import('./pages/StaffInvite').then((module) => ({ default: module.StaffInvite })));
 const SignagePage = lazy(() => import('./pages/SignagePage').then((module) => ({ default: module.SignagePage })));
 const DisplayPlayerPage = lazy(() => import('./pages/DisplayPlayerPage').then((module) => ({ default: module.DisplayPlayerPage })));
 const MailPage = lazy(() => import('./pages/MailPage').then((module) => ({ default: module.MailPage })));
@@ -122,6 +123,7 @@ export default function App() {
                 <Route path="/insights" element={<RequireRole allow={canManage}><InsightsPage /></RequireRole>} />
                 <Route path="/guest-site" element={<RequireRole allow={canManage}><GuestSitePage /></RequireRole>} />
                 <Route path="/staff" element={<Staff />} />
+                <Route path="/staff/invite" element={<RequireRole allow={canManageStaff}><StaffInvite /></RequireRole>} />
                 <Route path="/signage" element={<RequireRole allow={canManage}><SignagePage /></RequireRole>} />
                 <Route path="/mail" element={<RequireRole allow={canManage}><MailPage /></RequireRole>} />
                 <Route path="*" element={<NotFoundPage />} />

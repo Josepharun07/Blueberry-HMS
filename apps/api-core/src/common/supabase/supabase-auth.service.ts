@@ -167,6 +167,31 @@ export class SupabaseAuthService {
     return !!response?.ok;
   }
 
+  /**
+   * Sends a Supabase Auth invite. Auth mail uses the project's SMTP setup.
+   * The response never includes the invite token.
+   */
+  async inviteUser(email: string, redirectTo: string): Promise<{ id: string } | { error: string }> {
+    if (!this.canAdmin) return { error: 'Staff invites need SUPABASE_SECRET_KEY on the API.' };
+    const response = await this.request('/auth/v1/invite', {
+      method: 'POST',
+      admin: true,
+      body: { email, redirect_to: redirectTo },
+    }).catch(() => null);
+    if (!response) return { error: 'The invite mail could not be sent.' };
+    const body = (await response.json().catch(() => ({}))) as SupabaseUser & {
+      msg?: string;
+      error_description?: string;
+      message?: string;
+    };
+    if (!response.ok) {
+      const detail = [body.msg, body.error_description, body.message]
+        .find((value) => typeof value === 'string' && value.trim() !== '');
+      return { error: inviteFailureMessage(detail) };
+    }
+    return body.id && UUID.test(body.id) ? { id: body.id } : { error: 'The invite mail could not be sent.' };
+  }
+
   async publicConfig(): Promise<PublicAuthConfig> {
     const disabled: PublicAuthConfig = {
       enabled: false,
@@ -297,6 +322,17 @@ function readKey(jwk: JsonWebKey & { alg?: string }) {
   } catch {
     return null;
   }
+}
+
+function inviteFailureMessage(detail: string | undefined): string {
+  const text = (detail ?? '').toLowerCase();
+  if (text.includes('smtp') || text.includes('error sending') || text.includes('mail')) {
+    return 'Invite mail could not be sent. Check the Supabase Auth mail settings.';
+  }
+  if (text.includes('already') || text.includes('registered') || text.includes('exists')) {
+    return 'That email already has a sign-in account.';
+  }
+  return 'The invite mail could not be sent.';
 }
 
 function invalid() {

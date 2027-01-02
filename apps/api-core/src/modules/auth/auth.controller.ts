@@ -10,7 +10,7 @@ import { Public } from '../../common/decorators/public.decorator';
 import { Authenticated } from '../../common/decorators/authenticated.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ZodValidationPipe } from '../../common/validation/zod-validation.pipe';
-import { loginSchema, supabaseLoginSchema, switchPropertySchema } from '../../common/validation/schemas';
+import { loginSchema, supabaseLoginSchema, switchPropertySchema, acceptInviteSchema } from '../../common/validation/schemas';
 import { bearerToken } from '../../common/supabase/supabase-auth.service';
 
 interface SessionResponse {
@@ -64,6 +64,26 @@ export class AuthController {
     @Res({ passthrough: true }) res: SessionResponse,
   ) {
     return this.authService.loginWithSupabase(bearerToken(req.headers.authorization), body.staffPassword, res);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Post('invite/pending')
+  @ApiOperation({ summary: 'Check whether this sign-in has a pending staff invite' })
+  pendingInvite(@Req() req: Request) {
+    return this.authService.pendingInvite(bearerToken(req.headers.authorization));
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @Post('invite/accept')
+  @ApiOperation({ summary: 'Accept a staff invite and open a staff session' })
+  acceptInvite(
+    @Req() req: Request,
+    @Body(new ZodValidationPipe(acceptInviteSchema)) body: { password: string },
+    @Res({ passthrough: true }) res: SessionResponse,
+  ) {
+    return this.authService.acceptInvite(bearerToken(req.headers.authorization), body.password, res);
   }
 
   @Public()

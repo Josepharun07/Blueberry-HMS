@@ -18,6 +18,8 @@ import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UpdateOwnUserDto } from './dto/update-own-user.dto';
+import { CreateStaffInviteDto } from './dto/create-staff-invite.dto';
+import { StaffInviteService } from './staff-invite.service';
 import { UserRole } from '../../common/enums/user-role.enum';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Authenticated } from '../../common/decorators/authenticated.decorator';
@@ -33,7 +35,10 @@ interface AuthenticatedRequest {
 @UseGuards(JwtAuthGuard)
 @Authenticated()
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly invites: StaffInviteService,
+  ) {}
 
   @Post()
   @Roles(UserRole.OWNER)
@@ -58,6 +63,20 @@ export class UserController {
   @ApiOperation({ summary: 'Read the signed-in staff account' })
   me(@Request() req: AuthenticatedRequest) {
     return this.userService.findSelf(this.actorId(req), this.propertyId(req));
+  }
+
+  @Get('invites')
+  @Roles(UserRole.OWNER)
+  @ApiOperation({ summary: 'List pending staff invites' })
+  listInvites(@Request() req: AuthenticatedRequest) {
+    return this.invites.list(this.propertyId(req));
+  }
+
+  @Post('invites')
+  @Roles(UserRole.OWNER)
+  @ApiOperation({ summary: 'Invite a staff member with a role already assigned' })
+  createInvite(@Body() dto: CreateStaffInviteDto, @Request() req: AuthenticatedRequest) {
+    return this.invites.create(dto, this.actor(req));
   }
 
   @Patch('me')
