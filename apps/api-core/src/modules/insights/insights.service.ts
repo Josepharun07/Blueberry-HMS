@@ -98,9 +98,6 @@ export class InsightsService {
       'departures',
       'roomRevenuePaise',
       'fnbRevenuePaise',
-      'spaRevenuePaise',
-      'activityRevenuePaise',
-      'packageRevenuePaise',
       'otherRevenuePaise',
       'paymentsPaise',
       'adrPaise',
@@ -118,9 +115,6 @@ export class InsightsService {
           presented.departures,
           presented.roomRevenuePaise,
           presented.fnbRevenuePaise,
-          presented.spaRevenuePaise,
-          presented.activityRevenuePaise,
-          presented.packageRevenuePaise,
           presented.otherRevenuePaise,
           presented.paymentsPaise,
           presented.adrPaise ?? '',
@@ -175,13 +169,13 @@ export class InsightsService {
       `SELECT coalesce(business_date, created_at::date)::text AS "businessDate",
               '0'::text AS "roomRevenuePaise",
               coalesce(sum(amount_paise) FILTER (WHERE kind = 'CHARGE' AND source_type = 'outlet_order'), 0)::text AS "fnbRevenuePaise",
-              coalesce(sum(amount_paise) FILTER (WHERE kind = 'CHARGE' AND source_type = 'spa_appointment'), 0)::text AS "spaRevenuePaise",
-              coalesce(sum(amount_paise) FILTER (WHERE kind = 'CHARGE' AND source_type = 'activity_booking'), 0)::text AS "activityRevenuePaise",
-              coalesce(sum(amount_paise) FILTER (WHERE kind = 'CHARGE' AND source_type = 'stay_package'), 0)::text AS "packageRevenuePaise",
+              '0'::text AS "spaRevenuePaise",
+              '0'::text AS "activityRevenuePaise",
+              '0'::text AS "packageRevenuePaise",
               coalesce(sum(amount_paise) FILTER (
                 WHERE kind = 'CHARGE'
                   AND (
-                    source_type NOT IN ('booking', 'outlet_order', 'spa_appointment', 'activity_booking', 'stay_package')
+                    source_type NOT IN ('booking', 'outlet_order')
                     OR (source_type = 'booking' AND description <> 'Accommodation')
                   )
               ), 0)::text AS "otherRevenuePaise",
@@ -344,10 +338,7 @@ export class InsightsService {
             FROM kitchen_tickets
            WHERE property_id = $1 AND deleted_at IS NULL
              AND status <> 'COMPLETED')::int AS "oldestTicketMinutes",
-         (SELECT count(*) FROM spa_appointments
-           WHERE property_id = $1 AND deleted_at IS NULL
-             AND status <> 'CANCELLED'
-             AND (starts_at AT TIME ZONE $3)::date = $2::date)::int AS "spaAppointmentsToday",
+         0::int AS "spaAppointmentsToday",
          (
            (SELECT count(*) FROM bookings b
              JOIN rooms r ON r.id = b.room_id
@@ -360,7 +351,7 @@ export class InsightsService {
                  WHERE b.room_id = r.id AND b.property_id = $1 AND b.status = 'CHECKED_IN'
               ))
          )::int AS "roomDiscrepancies"`,
-      [propertyId, businessDate, this.config.getOrThrow<string>('PROPERTY_TIMEZONE')],
+      [propertyId, businessDate],
     ) as Array<Record<string, number>>;
     const row = rows[0];
     await manager.query(
@@ -438,7 +429,6 @@ export class InsightsService {
       openChecks: row.openChecks,
       queuedTickets: row.queuedTickets,
       oldestTicketMinutes: row.oldestTicketMinutes,
-      spaAppointmentsToday: row.spaAppointmentsToday,
       roomDiscrepancies: row.roomDiscrepancies,
       refreshedAt: row.refreshedAt,
     };

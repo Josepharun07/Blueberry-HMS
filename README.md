@@ -50,10 +50,8 @@ The side menu, with the roles that can see each item:
 | Stays | Rooms | `/rooms` | Housekeeping and above |
 | Guests | Guest directory | `/guests` | Front desk and above |
 | Guests | Payments and invoices | `/payments` | Front desk and above |
-| Dining and wellness | Restaurant floor | `/pos` | Manager and above |
-| Dining and wellness | Kitchen | `/kds` | Kitchen, or manager and above |
-| Dining and wellness | Spa desk | `/spa` | Front desk and above |
-| Dining and wellness | Activities | `/activities` | Front desk and above |
+| Dining | Restaurant floor | `/pos` | Manager and above |
+| Dining | Kitchen | `/kds` | Kitchen, or manager and above |
 | Property | Notifications | `/notifications` | All signed-in staff |
 | Property | Insights | `/insights` | Manager and above |
 | Property | Night audit | `/night-audit` | Manager and above |
@@ -68,7 +66,6 @@ Desk work that is implemented today:
 - Search open rooms, create a confirmed stay, change dates or room before check-in, confirm a website request, cancel, no-show
 - Check-in requires identity on the guest record. Check-out waits for the open folio
 - Restaurant: open a table, add menu items, fire the check, bump kitchen tickets, settle cash or charge an in-house room
-- Spa and activities post onto the in-house folio. Stay packages skip a second charge for included treatments and seats
 - Night audit closes the business date only when departing stays are checked out and restaurant checks are settled
 - An offline POS draft stays on the device until the check can be fired online
 
@@ -119,7 +116,6 @@ A staff route needs a role, a capability, or an explicit authenticated marker. M
 | Reservations | `/bookings` | Availability, quote, confirm, check-in/out, cancel, no-show, payments, invoice |
 | Guests, rooms, folios, payments | `/guests`, `/rooms`, `/folios`, `/payments` | Property-scoped |
 | Restaurant and kitchen | `/fnb` | Catalog, orders, fire, room charge, cash, KDS bump, offline drafts |
-| Spa, activities, packages | `/wellness` | |
 | Website CMS | `/site` | Draft, publish, discard, revisions. Capability `site.manage` |
 | Insights | `/insights` | Read, refresh, CSV export |
 | Search, reports, night audit, purchasing | `/search`, `/reports`, `/night-audit`, `/purchasing` | |

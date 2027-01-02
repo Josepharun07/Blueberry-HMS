@@ -13,7 +13,6 @@ interface OpsTile {
   openChecks: number;
   queuedTickets: number;
   oldestTicketMinutes: number;
-  spaAppointmentsToday: number;
   roomDiscrepancies: number;
   refreshedAt: string;
 }
@@ -25,7 +24,6 @@ interface ExecRow {
   occupancyRate: number | null;
   roomRevenuePaise: number;
   fnbRevenuePaise: number;
-  spaRevenuePaise: number;
   paymentsPaise: number;
   adrPaise: number | null;
   revparPaise: number | null;
@@ -130,7 +128,6 @@ export function InsightsPage() {
             <div className="card"><div className="figure-label">Arrivals / departures</div><div className="figure-value">{data.ops.arrivalsToday} / {data.ops.departuresToday}</div></div>
             <div className="card"><div className="figure-label">Open checks</div><div className="figure-value">{data.ops.openChecks}</div></div>
             <div className="card"><div className="figure-label">Kitchen tickets</div><div className="figure-value">{data.ops.queuedTickets}</div><div className="mt-2 text-sm text-[color:var(--ink-soft)]">Oldest {data.ops.oldestTicketMinutes} min</div></div>
-            <div className="card"><div className="figure-label">Spa today</div><div className="figure-value">{data.ops.spaAppointmentsToday}</div></div>
             <div className="card"><div className="figure-label">Room discrepancies</div><div className="figure-value">{data.ops.roomDiscrepancies}</div></div>
           </div>
           {!data.warehouseReady && <p className="text-sm mb-4">Refresh the warehouse to load executive history.</p>}
@@ -145,7 +142,6 @@ export function InsightsPage() {
                   <th>RevPAR</th>
                   <th>Rooms</th>
                   <th>F&amp;B</th>
-                  <th>Spa</th>
                   <th>Payments</th>
                 </tr>
               </thead>
@@ -158,7 +154,6 @@ export function InsightsPage() {
                     <td>{rupees(row.revparPaise)}</td>
                     <td>{rupees(row.roomRevenuePaise)}</td>
                     <td>{rupees(row.fnbRevenuePaise)}</td>
-                    <td>{rupees(row.spaRevenuePaise)}</td>
                     <td>{rupees(row.paymentsPaise)}</td>
                   </tr>
                 ))}

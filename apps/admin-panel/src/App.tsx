@@ -25,8 +25,6 @@ const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((m
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const PosPage = lazy(() => import('./pages/PosPage').then((module) => ({ default: module.PosPage })));
 const KdsPage = lazy(() => import('./pages/KdsPage').then((module) => ({ default: module.KdsPage })));
-const SpaPage = lazy(() => import('./pages/SpaPage').then((module) => ({ default: module.SpaPage })));
-const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage').then((module) => ({ default: module.ActivitiesPage })));
 const NightAuditPage = lazy(() => import('./pages/NightAuditPage').then((module) => ({ default: module.NightAuditPage })));
 const PurchasingPage = lazy(() => import('./pages/PurchasingPage').then((module) => ({ default: module.PurchasingPage })));
 const SearchPage = lazy(() => import('./pages/SearchPage').then((module) => ({ default: module.SearchPage })));
@@ -105,8 +103,6 @@ export default function App() {
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/pos" element={<RequireRole allow={canManage}><PosPage /></RequireRole>} />
                 <Route path="/kds" element={<RequireRole allow={canUseKitchen}><KdsPage /></RequireRole>} />
-                <Route path="/spa" element={<RequireRole allow={canUseDesk}><SpaPage /></RequireRole>} />
-                <Route path="/activities" element={<RequireRole allow={canUseDesk}><ActivitiesPage /></RequireRole>} />
                 <Route path="/night-audit" element={<RequireRole allow={canManage}><NightAuditPage /></RequireRole>} />
                 <Route path="/purchasing" element={<RequireRole allow={canManage}><PurchasingPage /></RequireRole>} />
                 <Route path="/search" element={<RequireRole allow={canUseDesk}><SearchPage /></RequireRole>} />
