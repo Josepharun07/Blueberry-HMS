@@ -13,6 +13,16 @@ describe('capability deny-by-default', () => {
     expect(hasCapability(UserRole.HOUSEKEEPING, 'room.write')).toBe(true);
   });
 
+  it('lets only super admin and owner manage staff accounts', () => {
+    expect(hasCapability(UserRole.SUPER_ADMIN, 'staff.manage')).toBe(true);
+    expect(hasCapability(UserRole.OWNER, 'staff.manage')).toBe(true);
+    expect(hasCapability(UserRole.MANAGER, 'staff.manage')).toBe(false);
+    expect(hasCapability(UserRole.FRONT_DESK, 'staff.manage')).toBe(false);
+    expect(hasCapability(UserRole.HOUSEKEEPING, 'staff.manage')).toBe(false);
+    expect(hasCapability(UserRole.KITCHEN, 'staff.manage')).toBe(false);
+    expect(hasCapability(UserRole.MAINTENANCE, 'staff.manage')).toBe(false);
+  });
+
   it('gives a guest role no staff capability', () => {
     expect(hasCapability(UserRole.GUEST, 'reservation.read')).toBe(false);
     expect(hasCapability(undefined, 'folio.read')).toBe(false);
