@@ -175,7 +175,7 @@ export class StaffInviteService {
     return saved;
   }
 
-  private async findPending(email: string) {
+  private findPending(email: string) {
     return this.invites
       .createQueryBuilder('invite')
       .where('LOWER(invite.email) = :email', { email: email.toLowerCase() })

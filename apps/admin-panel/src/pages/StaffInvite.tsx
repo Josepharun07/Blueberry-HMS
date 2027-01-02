@@ -88,29 +88,33 @@ export function StaffInvite() {
       </div>
 
       {desk && !desk.senderReady && (
-        <div className="banner-error" role="status">
+        <output className="banner-error block">
           Sending is stopped until {desk.missing.join(' and ')} {desk.missing.length === 1 ? 'is' : 'are'} set.
-        </div>
+        </output>
       )}
       {error && <div className="banner-error" role="alert">{error}</div>}
       {notice && <output className="banner-ok block">{notice}</output>}
 
       <form onSubmit={(event) => void sendInvite(event)} className="card grid gap-3 md:grid-cols-2">
-        <label className="text-sm">First name
-          <input className="input mt-1" required minLength={2} value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} />
-        </label>
-        <label className="text-sm">Last name
-          <input className="input mt-1" required minLength={2} value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} />
-        </label>
-        <label className="text-sm">Work email
-          <input className="input mt-1" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
-        </label>
-        <label className="text-sm">Role
-          <select className="input mt-1" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
+        <div className="text-sm">
+          <label className="label" htmlFor="invite-first-name">First name</label>
+          <input id="invite-first-name" className="input mt-1" required minLength={2} value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} />
+        </div>
+        <div className="text-sm">
+          <label className="label" htmlFor="invite-last-name">Last name</label>
+          <input id="invite-last-name" className="input mt-1" required minLength={2} value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} />
+        </div>
+        <div className="text-sm">
+          <label className="label" htmlFor="invite-email">Work email</label>
+          <input id="invite-email" className="input mt-1" required type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} />
+        </div>
+        <div className="text-sm">
+          <label className="label" htmlFor="invite-role">Role</label>
+          <select id="invite-role" className="input mt-1" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value })}>
             {ROLES.map((item) => <option key={item} value={item}>{item.replaceAll('_', ' ')}</option>)}
             {user?.role === 'SUPER_ADMIN' && <option value="SUPER_ADMIN">SUPER ADMIN</option>}
           </select>
-        </label>
+        </div>
         <button className="btn btn-primary md:col-span-2" type="submit">Send invite</button>
       </form>
 
