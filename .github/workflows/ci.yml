@@ -1,4 +1,4 @@
-# Lint, unit tests, integration tests, and builds for pull requests and main.
+# Lint, unit tests, integration tests, security checks, and builds for pull requests and main.
 # Production and preview deploys for https://app.blueberryhillsmunnar.in stay on
 # the existing Vercel Git integration. This workflow does not deploy and does
 # not read repository secrets. Integration credentials are generated per run.
@@ -102,6 +102,17 @@ jobs:
 
       - name: Run integration tests
         run: node scripts/ci-integration.mjs
+
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Check tracked secrets, invite RLS, and invite responses
+        run: node scripts/ci-security.mjs
 
   build:
     name: Build

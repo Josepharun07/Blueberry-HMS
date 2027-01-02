@@ -88,4 +88,38 @@ describe('SupabaseAuthService', () => {
     expect(bearerToken('Basic a.b.c')).toBeNull();
     expect(bearerToken(undefined)).toBeNull();
   });
+
+  it('returns only the Auth user id from an invite and hides mail links', async () => {
+    const admin = new SupabaseAuthService({
+      get: (key: string) => ({
+        SUPABASE_URL: URL,
+        SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+        SUPABASE_SECRET_KEY: 'sb_secret_test',
+      }[key] ?? null),
+    } as unknown as ConfigService);
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      id: SUB,
+      action_link: 'https://example.supabase.co/auth/v1/verify?token=invite-secret',
+      email: 'new.staff@example.com',
+    })));
+    await expect(admin.inviteUser('new.staff@example.com', 'http://localhost:5173/auth/callback'))
+      .resolves.toEqual({ id: SUB });
+  });
+
+  it('does not repeat an SMTP or token error from Auth', async () => {
+    const admin = new SupabaseAuthService({
+      get: (key: string) => ({
+        SUPABASE_URL: URL,
+        SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test',
+        SUPABASE_SECRET_KEY: 'sb_secret_test',
+      }[key] ?? null),
+    } as unknown as ConfigService);
+    jest.spyOn(global, 'fetch').mockResolvedValue(new Response(JSON.stringify({
+      msg: 'Error sending invite mail: smtp password rejected token=secret',
+    }), { status: 500 }));
+    const result = await admin.inviteUser('new.staff@example.com', 'http://localhost:5173/auth/callback');
+    expect(result).toEqual({ error: 'Invite mail could not be sent. Check the Supabase Auth mail settings.' });
+    expect(JSON.stringify(result)).not.toContain('smtp password');
+    expect(JSON.stringify(result)).not.toContain('token=');
+  });
 });

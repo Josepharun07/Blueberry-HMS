@@ -191,7 +191,10 @@ GitHub Actions workflow [CI](.github/workflows/ci.yml) runs on pull requests and
 | Lint | Typecheck workspace packages and syntax-check `api/*.js`. Package lint scripts that pass `--fix` are skipped so CI does not rewrite files |
 | Unit tests | `pnpm` test scripts that exist |
 | Integration tests | Ephemeral local Postgres and Redis. Credentials are generated per run and never read from repository secrets |
+| Security | `scripts/ci-security.mjs` refuses tracked secrets, checks staff invite row level security, and checks the invite response does not return a password or Auth token. It does not read repository secrets |
 | Build | `pnpm build`, then confirms `apps/api-core/dist/vercel.js`, `apps/admin-panel/dist/index.html`, and `apps/guest-web/dist/index.html` |
+
+SonarCloud analyzes pull requests automatically. `sonar-project.properties` tells it which sources and tests to include. The workflow does not store a Sonar token.
 
 The workflow uses Node 22 and pnpm 8.15.0. It does **not** deploy. Production and preview deploys for `app.blueberryhillsmunnar.in` stay on the Vercel Git integration.
 
