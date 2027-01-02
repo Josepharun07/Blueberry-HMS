@@ -304,7 +304,7 @@ function StaffRow({
               disabled={locked || person.role === 'SUPER_ADMIN' || person.role === 'OWNER'}
               onChange={(event) => setCanEditDiningTables(event.target.checked)}
             />
-            Edit tables
+            <span>Edit tables</span>
           </label>
           <button className="btn" type="button" disabled={locked || person.id === actorId} onClick={() => void onRemove(person)}>
             Remove

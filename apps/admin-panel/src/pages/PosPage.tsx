@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Pencil } from 'lucide-react';
 import { apiFetch } from '../lib/api/http';
@@ -6,7 +6,9 @@ import { PageSkeleton } from '../components/common/PageSkeleton';
 import {
   STATUS_LABEL,
   chairMarks,
+  floorDesks,
   tableBoxSize,
+  type FloorDesk,
   type FloorPayload,
   type FloorStatus,
   type FloorTable,
@@ -32,6 +34,7 @@ const EMPTY: FloorPayload = {
 
 export function PosPage() {
   const navigate = useNavigate();
+  const dragged = useRef(false);
   const [floor, setFloor] = useState<FloorPayload>(EMPTY);
   const [zone, setZone] = useState('Main room');
   const [error, setError] = useState('');
@@ -70,8 +73,8 @@ export function PosPage() {
     });
   }, [editing, floor.canAssignEditors]);
 
-  const visible = useMemo(
-    () => floor.tables.filter((table) => table.zone === zone),
+  const desks = useMemo(
+    () => floorDesks(floor.tables.filter((table) => table.zone === zone)),
     [floor.tables, zone],
   );
 
@@ -100,8 +103,8 @@ export function PosPage() {
       label: draft.label.trim() || `T${nextNumber}`,
       seats: draft.seats,
       zone: draft.zone,
-      posX: 80 + (floor.tables.length % 4) * 170,
-      posY: 80 + Math.floor(floor.tables.length / 4) * 150,
+      posX: 80 + (floor.tables.length % 4) * 190,
+      posY: 80 + Math.floor(floor.tables.length / 4) * 170,
     });
     setDraft({ ...draft, label: '' });
   };
@@ -161,37 +164,58 @@ export function PosPage() {
     setEditors(await response.json() as Editor[]);
   };
 
-  const onTableClick = (table: FloorTable) => {
-    if (editing) {
-      setSelected((current) => current.includes(table.id) ? current.filter((id) => id !== table.id) : [...current, table.id]);
+  const onDeskClick = (desk: FloorDesk) => {
+    if (dragged.current) {
+      dragged.current = false;
       return;
     }
-    navigate(`/pos/${table.id}`);
+    if (editing) {
+      const ids = desk.members.map((member) => member.id);
+      setSelected((current) => {
+        const allSelected = ids.every((id) => current.includes(id));
+        return allSelected ? current.filter((id) => !ids.includes(id)) : [...new Set([...current, ...ids])];
+      });
+      return;
+    }
+    navigate(`/pos/${desk.primary.id}`);
   };
 
-  const onDrag = (table: FloorTable, event: PointerEvent<HTMLButtonElement>) => {
+  const onDrag = (desk: FloorDesk, event: PointerEvent<HTMLButtonElement>) => {
     if (!editing) return;
     const startX = event.clientX;
     const startY = event.clientY;
-    const originX = table.posX;
-    const originY = table.posY;
-    const move = (next: PointerEvent) => {
-      const posX = Math.max(16, originX + next.clientX - startX);
-      const posY = Math.max(16, originY + next.clientY - startY);
+    const origins = new Map(desk.members.map((member) => [member.id, { posX: member.posX, posY: member.posY }]));
+    dragged.current = false;
+    const move = (next: globalThis.PointerEvent) => {
+      const dx = next.clientX - startX;
+      const dy = next.clientY - startY;
+      if (Math.hypot(dx, dy) > 4) dragged.current = true;
       setFloor((current) => ({
         ...current,
-        tables: current.tables.map((item) => item.id === table.id ? { ...item, posX, posY } : item),
+        tables: current.tables.map((item) => {
+          const origin = origins.get(item.id);
+          if (!origin) return item;
+          return { ...item, posX: Math.max(16, origin.posX + dx), posY: Math.max(16, origin.posY + dy) };
+        }),
       }));
     };
-    const stop = (next: PointerEvent) => {
-      window.removeEventListener('pointermove', move as unknown as EventListener);
-      window.removeEventListener('pointerup', stop as unknown as EventListener);
-      const posX = Math.max(16, originX + next.clientX - startX);
-      const posY = Math.max(16, originY + next.clientY - startY);
-      void saveTable({ ...table, posX, posY });
+    const stop = (next: globalThis.PointerEvent) => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+      if (!dragged.current) return;
+      const dx = next.clientX - startX;
+      const dy = next.clientY - startY;
+      void Promise.all(desk.members.map((member) => {
+        const origin = origins.get(member.id) ?? { posX: member.posX, posY: member.posY };
+        return saveTable({
+          ...member,
+          posX: Math.max(16, origin.posX + dx),
+          posY: Math.max(16, origin.posY + dy),
+        });
+      }));
     };
-    window.addEventListener('pointermove', move as unknown as EventListener);
-    window.addEventListener('pointerup', stop as unknown as EventListener);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
   };
 
   if (loading) return <PageSkeleton variant="cards" label="Loading the restaurant floor" />;
@@ -245,30 +269,40 @@ export function PosPage() {
           </div>
         </div>
         <div className="pos-floor-canvas" aria-label={`${zone} tables`}>
-          {visible.map((table) => {
-            const size = tableBoxSize(table.seats);
-            const chairs = chairMarks(table.seats, size.width, size.height);
-            const combined = table.combinedLabels.length > 1;
+          {desks.map((desk) => {
+            const size = tableBoxSize(desk.seats);
+            const chairs = chairMarks(desk.seats);
+            const selectedDesk = desk.members.every((member) => selected.includes(member.id));
+            const colour = floor.statusColours[desk.status];
             return (
               <button
-                key={table.id}
+                key={desk.key}
                 type="button"
-                className={`pos-table ${selected.includes(table.id) ? 'is-selected' : ''} ${combined ? 'is-combined' : ''}`}
+                className={`pos-desk ${selectedDesk ? 'is-selected' : ''} ${desk.members.length > 1 ? 'is-combined' : ''}`}
                 style={{
-                  left: table.posX,
-                  top: table.posY,
-                  width: size.width,
-                  height: size.height,
-                  background: floor.statusColours[table.status],
+                  left: desk.posX,
+                  top: desk.posY,
+                  width: size.width + 44,
+                  height: size.height + 44,
+                  ['--status' as string]: colour,
                 }}
-                onClick={() => onTableClick(table)}
-                onPointerDown={(event) => onDrag(table, event)}
+                onClick={() => onDeskClick(desk)}
+                onPointerDown={(event) => onDrag(desk, event)}
               >
                 {chairs.map((chair, index) => (
-                  <span key={`${table.id}-seat-${index}`} className="pos-chair" style={{ left: chair.x, top: chair.y }} />
+                  <span
+                    key={`${desk.key}-seat-${index}`}
+                    className={`pos-chair side-${chair.side}`}
+                    style={chair.side === 'top' || chair.side === 'bottom'
+                      ? { left: `${18 + chair.along * (size.width + 8)}px` }
+                      : { top: `${18 + chair.along * (size.height + 8)}px` }}
+                  />
                 ))}
-                <strong>{combined ? table.combinedLabels.join('+') : table.label}</strong>
-                <em>{table.seats} seats</em>
+                <span className="pos-desk-top" style={{ width: size.width, height: size.height }}>
+                  <span className="pos-desk-stripe" />
+                  <strong>{desk.label}</strong>
+                  <em>{desk.seatParts.join(' + ')} seats</em>
+                </span>
               </button>
             );
           })}
@@ -279,14 +313,17 @@ export function PosPage() {
         <div className="card mt-6 space-y-4">
           <h2 className="text-lg">Floor settings</h2>
           <div className="grid gap-3 md:grid-cols-4">
-            <label className="text-sm">Table number
-              <input className="input mt-1" value={draft.label} onChange={(event) => setDraft({ ...draft, label: event.target.value })} placeholder="T8" />
+            <label className="pos-field">
+              <span>Table number</span>
+              <input className="input" value={draft.label} onChange={(event) => setDraft({ ...draft, label: event.target.value })} placeholder="T8" />
             </label>
-            <label className="text-sm">Seats
-              <input className="input mt-1" type="number" min={1} max={20} value={draft.seats} onChange={(event) => setDraft({ ...draft, seats: Number(event.target.value) })} />
+            <label className="pos-field">
+              <span>Seats</span>
+              <input className="input" type="number" min={1} max={20} value={draft.seats} onChange={(event) => setDraft({ ...draft, seats: Number(event.target.value) })} />
             </label>
-            <label className="text-sm">Room
-              <select className="input mt-1" value={draft.zone} onChange={(event) => setDraft({ ...draft, zone: event.target.value })}>
+            <label className="pos-field">
+              <span>Room</span>
+              <select className="input" value={draft.zone} onChange={(event) => setDraft({ ...draft, zone: event.target.value })}>
                 {floor.zones.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
@@ -297,9 +334,10 @@ export function PosPage() {
               {floor.tables.filter((table) => selected.includes(table.id)).map((table) => (
                 <div key={table.id} className="rounded border border-[color:var(--line)] p-3">
                   <div className="font-medium">{table.label}</div>
-                  <label className="text-sm">Seats
+                  <label className="pos-field">
+                    <span>Seats</span>
                     <input
-                      className="input mt-1"
+                      className="input"
                       type="number"
                       min={1}
                       max={20}
@@ -320,13 +358,15 @@ export function PosPage() {
           </div>
           <div className="grid gap-3 md:grid-cols-3">
             {(Object.keys(STATUS_LABEL) as FloorStatus[]).map((status) => (
-              <label key={status} className="text-sm">{STATUS_LABEL[status]} colour
-                <input className="input mt-1" type="color" value={colours[status]} onChange={(event) => setColours({ ...colours, [status]: event.target.value })} />
+              <label key={status} className="pos-field">
+                <span>{STATUS_LABEL[status]} colour</span>
+                <input className="input" type="color" value={colours[status]} onChange={(event) => setColours({ ...colours, [status]: event.target.value })} />
               </label>
             ))}
           </div>
-          <label className="text-sm">Rooms
-            <input className="input mt-1" value={zonesText} onChange={(event) => setZonesText(event.target.value)} />
+          <label className="pos-field">
+            <span>Rooms</span>
+            <input className="input" value={zonesText} onChange={(event) => setZonesText(event.target.value)} />
           </label>
           <button className="btn btn-primary" type="button" onClick={() => void saveSettings()}>Save colours and rooms</button>
           {floor.canAssignEditors && (
@@ -344,7 +384,7 @@ export function PosPage() {
                         disabled={person.locked}
                         onChange={(event) => void assign(person, event.target.checked)}
                       />
-                      Can edit tables
+                      <span>Can edit tables</span>
                     </label>
                   </li>
                 ))}

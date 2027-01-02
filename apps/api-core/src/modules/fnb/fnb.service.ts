@@ -393,7 +393,9 @@ export class FnbService {
           posX: table.posX,
           posY: table.posY,
           combinedGroupId: table.combinedGroupId,
-          combinedLabels: members.map((member) => member.label).sort(),
+          combinedLabels: [...members.map((member) => member.label)].sort((left, right) =>
+            left.localeCompare(right, undefined, { numeric: true }),
+          ),
           combinedSeats: members.reduce((sum, member) => sum + member.seats, 0),
           status: floorStatusFor(groupOrder?.status),
           orderId: groupOrder?.id ?? null,
@@ -596,7 +598,7 @@ export class FnbService {
     return this.listEditors(propertyId, actor);
   }
 
-  async assertCanUseFloor(actor: { role: string; canEditDiningTables?: boolean }) {
+  assertCanUseFloor(actor: { role: string; canEditDiningTables?: boolean }) {
     this.assertFloorAccess(actor);
   }
 
@@ -606,7 +608,9 @@ export class FnbService {
       this.lines.find({ where: { orderId: order.id }, order: { createdAt: 'ASC' } }),
     ]);
     const members = table ? await this.groupMembers(order.propertyId, table) : [];
-    const labels = members.map((member) => member.label).sort();
+    const labels = [...members.map((member) => member.label)].sort((left, right) =>
+      left.localeCompare(right, undefined, { numeric: true }),
+    );
     return {
       id: order.id,
       tableId: order.tableId,
