@@ -42,4 +42,12 @@ describe('UserService property scope', () => {
       NotFoundException,
     );
   });
+
+  it('lets a staff member edit only their own details', async () => {
+    await expect(service.updateSelf('user-2', { firstName: 'Meera' }, {
+      id: 'user-1',
+      role: UserRole.FRONT_DESK,
+      propertyId,
+    })).rejects.toMatchObject({ name: 'ForbiddenException' });
+  });
 });
