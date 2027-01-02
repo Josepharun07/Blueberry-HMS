@@ -47,7 +47,7 @@ const queryClient = new QueryClient({
   },
 });
 
-function RequireRestaurant({ children }: { children: React.ReactNode }) {
+function RequireRestaurant({ children }: Readonly<{ children: React.ReactNode }>) {
   const user = useAuthStore((s) => s.user);
   if (!canUseRestaurant(user?.role, user?.canEditDiningTables)) return <RequireRole allow={() => false}>{children}</RequireRole>;
   return <>{children}</>;

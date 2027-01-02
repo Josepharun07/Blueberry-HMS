@@ -51,8 +51,8 @@ export function PosOrderPage() {
   const [category, setCategory] = useState('All');
   const [draftLines, setDraftLines] = useState<Array<{ menuItemId: string; quantity: number }>>([]);
 
-  const categories = useMemo(() => ['All', ...new Set(items.map((item) => item.category))], [items]);
-  const visible = items.filter((item) => category === 'All' || item.category === category);
+  const categories = useMemo(() => [...new Set(items.map((item) => item.category))], [items]);
+  const visible = items.filter((item) => item.category === category);
 
   const loadStays = async () => {
     const staysResponse = await apiFetch('/api/v1/fnb/in-house');
@@ -72,6 +72,7 @@ export function PosOrderPage() {
       }
       const data = await catalog.json() as { items: MenuItem[] };
       setItems(data.items);
+      if (data.items[0]) setCategory(data.items[0].category);
       const response = await apiFetch('/api/v1/fnb/orders', {
         method: 'POST',
         body: JSON.stringify({ tableId }),
@@ -198,60 +199,76 @@ export function PosOrderPage() {
       {error && <div className="banner-error mb-4">{error}</div>}
       {offlineNote && <div className="mb-4 rounded border border-l-[3px] border-amber-200 border-l-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-800">{offlineNote}</div>}
       <div className="pos-order-shell">
-        <aside className="pos-order-cats">
-          <h2>Menu</h2>
-          {categories.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={item === category ? 'is-active' : ''}
-              onClick={() => setCategory(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </aside>
         <section className="pos-order-menu">
-          <h2>{category}</h2>
+          <div className="pos-cat-tiles" role="tablist" aria-label="Menu categories">
+            {categories.map((item) => {
+              const count = items.filter((menuItem) => menuItem.category === item).length;
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  role="tab"
+                  aria-selected={item === category}
+                  className={item === category ? 'is-active' : ''}
+                  onClick={() => setCategory(item)}
+                >
+                  <strong>{item}</strong>
+                  <span>{count} {count === 1 ? 'item' : 'items'}</span>
+                </button>
+              );
+            })}
+          </div>
           <div className="pos-order-grid">
             {visible.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                disabled={!order || order.status !== 'OPEN'}
+                disabled={order?.status !== 'OPEN'}
                 onClick={() => void addItem(item.id)}
               >
+                <span className="pos-item-mark" aria-hidden="true">{item.name.slice(0, 1)}</span>
                 <span>{item.name}</span>
                 <strong>{rupees(item.pricePaise)}</strong>
-                <em>{item.category}</em>
               </button>
             ))}
           </div>
         </section>
         <aside className="pos-order-ticket">
-          <h2>{order ? `Table ${order.tableLabel}` : 'No check open'}</h2>
+          <div className="pos-ticket-head">
+            <span>Table</span>
+            <strong>{order?.tableLabel ?? '—'}</strong>
+          </div>
           {order && (
             <>
               <ul>
                 {order.lines.map((line) => (
                   <li key={line.id}>
-                    <span>{line.quantity} × {line.name}</span>
+                    <span className="pos-line-qty">{line.quantity}</span>
+                    <span>{line.name}</span>
                     <span>{rupees(line.unitPricePaise * line.quantity)}</span>
                   </li>
                 ))}
               </ul>
-              <div className="pos-order-total">Total {rupees(order.totalPaise)} · {order.status}</div>
+              <div className="pos-order-total">
+                <span>Total</span>
+                <strong>{rupees(order.totalPaise)}</strong>
+              </div>
+              <div className="pos-ticket-status">{order.status}</div>
               {order.status === 'OPEN' && (
-                <button className="btn btn-primary w-full" onClick={() => void fire()}>Fire to kitchen</button>
+                <button className="pos-fire" type="button" onClick={() => void fire()}>Fire to kitchen</button>
               )}
               {order.status === 'FIRED' && (
                 <div className="space-y-3">
-                  <button className="btn w-full" onClick={() => void settleCash()}>Settle cash</button>
-                  <label className="label" htmlFor="room-number">Room number</label>
-                  <input id="room-number" className="input" value={roomNumber} onChange={(event) => setRoomNumber(event.target.value)} />
-                  <label className="label" htmlFor="guest-last-name">Guest last name</label>
-                  <input id="guest-last-name" className="input" value={guestLastName} onChange={(event) => setGuestLastName(event.target.value)} />
-                  <button className="btn btn-primary w-full" onClick={() => void chargeRoom()}>Charge room</button>
+                  <button className="btn w-full" type="button" onClick={() => void settleCash()}>Settle cash</button>
+                  <label className="pos-field" htmlFor="room-number">
+                    <span>Room number</span>
+                    <input id="room-number" className="input" value={roomNumber} onChange={(event) => setRoomNumber(event.target.value)} />
+                  </label>
+                  <label className="pos-field" htmlFor="guest-last-name">
+                    <span>Guest last name</span>
+                    <input id="guest-last-name" className="input" value={guestLastName} onChange={(event) => setGuestLastName(event.target.value)} />
+                  </label>
+                  <button className="pos-fire" type="button" onClick={() => void chargeRoom()}>Charge room</button>
                 </div>
               )}
             </>
