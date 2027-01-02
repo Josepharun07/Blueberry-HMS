@@ -33,6 +33,7 @@ import { SearchModule } from './modules/search/search.module';
 import { InsightsModule } from './modules/insights/insights.module';
 import { SiteModule } from './modules/site/site.module';
 import { SignageModule } from './modules/signage/signage.module';
+import { MailModule } from './modules/mail/mail.module';
 import { AccountModule } from './modules/account/account.module';
 import { SupabaseAuthModule } from './common/supabase/supabase-auth.module';
 import { clientIpOf, type GatewayRequest } from './common/guards/public-gateway';
@@ -77,6 +78,7 @@ import { clientIpOf, type GatewayRequest } from './common/guards/public-gateway'
     InsightsModule,
     SiteModule,
     SignageModule,
+    MailModule,
     AccountModule,
   ],
   controllers: [AppController],
