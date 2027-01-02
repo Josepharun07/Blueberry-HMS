@@ -68,7 +68,7 @@ Desk work that is implemented today:
 
 - Search open rooms, create a confirmed stay, change dates or room before check-in, confirm a website request, cancel, no-show
 - Check-in requires identity on the guest record. Check-out waits for the open folio
-- Restaurant: open a table, add menu items, fire the check, bump kitchen tickets, settle cash or charge an in-house room
+- Restaurant: numbered tables on a floor plan, open a table's order page, add menu items, fire the check, bump kitchen tickets, settle cash or charge an in-house room. Super admin, owner, and anyone they assign can edit table layout, seat counts, combined tables, and status colours from a small edit icon on the floor.
 - Night audit closes the business date only when departing stays are checked out and restaurant checks are settled
 - An offline POS draft stays on the device until the check can be fired online
 
@@ -118,7 +118,7 @@ A staff route needs a role, a capability, or an explicit authenticated marker. M
 | Auth | `/auth` | `login`, `supabase`, `refresh`, `logout`, `me`, `properties`, `property` |
 | Reservations | `/bookings` | Availability, quote, confirm, check-in/out, cancel, no-show, payments, invoice |
 | Guests, rooms, folios, payments | `/guests`, `/rooms`, `/folios`, `/payments` | Property-scoped |
-| Restaurant and kitchen | `/fnb` | Catalog, orders, fire, room charge, cash, KDS bump, offline drafts |
+| Restaurant and kitchen | `/fnb` | Floor, tables, catalog, orders, fire, room charge, cash, KDS bump, offline drafts |
 | Website CMS | `/site` | Draft, publish, discard, revisions. Capability `site.manage` |
 | Insights | `/insights` | Read, refresh, CSV export |
 | Search, reports, night audit, purchasing | `/search`, `/reports`, `/night-audit`, `/purchasing` | |
@@ -168,6 +168,10 @@ Apply `apps/api-core/src/database/migrations/1740000000010-Signage.ts` before us
 Managers and owners edit outgoing mail at **Mail** (`/mail`). They can change the booking and invoice messages, set the reply address, and send a custom message through Resend.
 
 Sending needs `RESEND_API_KEY` and `RESEND_FROM_ADDRESS`. If either is missing, the Mail menu still opens and sending stops. Apply `apps/api-core/src/database/migrations/1740000000011-Mail.ts` before using Mail on a database that does not synchronize schema.
+
+## Restaurant floor
+
+The restaurant floor at `/pos` shows numbered tables. Table size follows the fixed seat count. Status colours are vacant, occupied, and in kitchen. Clicking a table opens `/pos/<table id>`. Super admin and owner can edit the floor from the small edit icon, and they can assign that access to other staff on the same page or on Staff. Apply `apps/api-core/src/database/migrations/1740000000012-RestaurantFloor.ts` before using the floor on a database that does not synchronize schema. The kitchen ticket board stays at `/kds`.
 
 ## Analytics
 

@@ -193,6 +193,7 @@ export class AuthService {
     role: string;
     status: string;
     propertyId: string;
+    canEditDiningTables?: boolean;
   }) {
     return {
       id: user.id,
@@ -203,6 +204,7 @@ export class AuthService {
       status: user.status,
       propertyId: user.propertyId,
       canSwitchProperty: canSwitchProperty(user.role),
+      canEditDiningTables: user.role === 'SUPER_ADMIN' || user.role === 'OWNER' || user.canEditDiningTables === true,
     };
   }
 
@@ -326,6 +328,7 @@ export class AuthService {
       lastName: user.lastName,
       role: user.role,
       status: user.status,
+      canEditDiningTables: user.role === 'SUPER_ADMIN' || user.role === 'OWNER' || user.canEditDiningTables === true,
     };
   }
 

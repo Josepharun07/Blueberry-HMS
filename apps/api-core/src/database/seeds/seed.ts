@@ -334,8 +334,19 @@ async function seedRestaurant(app: Awaited<ReturnType<typeof NestFactory.createA
       quantity: dish.quantity,
     }));
   }
-  for (const label of ['T1', 'T2', 'T3', 'T4']) {
-    await tableRepo.save(tableRepo.create({ propertyId, label, seats: 4 }));
+  const floor = [
+    { label: 'T1', seats: 2, zone: 'Main room', posX: 80, posY: 80 },
+    { label: 'T2', seats: 4, zone: 'Main room', posX: 260, posY: 80 },
+    { label: 'T3', seats: 4, zone: 'Main room', posX: 460, posY: 90 },
+    { label: 'T4', seats: 6, zone: 'Main room', posX: 120, posY: 260 },
+    { label: 'T5', seats: 8, zone: 'Main room', posX: 360, posY: 270 },
+    { label: 'T6', seats: 2, zone: 'Patio', posX: 90, posY: 90 },
+    { label: 'T7', seats: 4, zone: 'Terrace', posX: 110, posY: 100 },
+  ];
+  if ((await tableRepo.count()) === 0) {
+    for (const table of floor) {
+      await tableRepo.save(tableRepo.create({ propertyId, combinedGroupId: null, ...table }));
+    }
   }
   console.log('Restaurant menu and tables created');
 }

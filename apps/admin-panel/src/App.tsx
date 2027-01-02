@@ -9,7 +9,7 @@ import { apiFetch } from './lib/api/http';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { PageSkeleton } from './components/common/PageSkeleton';
 import { RequireRole } from './components/common/RequireRole';
-import { canManage, canUseDesk, canUseKitchen, canUseRooms } from './lib/roles';
+import { canManage, canUseDesk, canUseKitchen, canUseRestaurant, canUseRooms } from './lib/roles';
 import { OfflineBanner } from './components/common/OfflineBanner';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((module) => ({ default: module.Dashboard })));
@@ -24,6 +24,7 @@ const PaymentsPage = lazy(() => import('./pages/PaymentsPage').then((module) => 
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((module) => ({ default: module.NotificationsPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })));
 const PosPage = lazy(() => import('./pages/PosPage').then((module) => ({ default: module.PosPage })));
+const PosOrderPage = lazy(() => import('./pages/PosOrderPage').then((module) => ({ default: module.PosOrderPage })));
 const KdsPage = lazy(() => import('./pages/KdsPage').then((module) => ({ default: module.KdsPage })));
 const NightAuditPage = lazy(() => import('./pages/NightAuditPage').then((module) => ({ default: module.NightAuditPage })));
 const PurchasingPage = lazy(() => import('./pages/PurchasingPage').then((module) => ({ default: module.PurchasingPage })));
@@ -45,6 +46,12 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+function RequireRestaurant({ children }: { children: React.ReactNode }) {
+  const user = useAuthStore((s) => s.user);
+  if (!canUseRestaurant(user?.role, user?.canEditDiningTables)) return <RequireRole allow={() => false}>{children}</RequireRole>;
+  return <>{children}</>;
+}
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -106,7 +113,8 @@ export default function App() {
                 <Route path="/payments" element={<RequireRole allow={canUseDesk}><PaymentsPage /></RequireRole>} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/pos" element={<RequireRole allow={canManage}><PosPage /></RequireRole>} />
+                <Route path="/pos" element={<RequireRestaurant><PosPage /></RequireRestaurant>} />
+                <Route path="/pos/:tableId" element={<RequireRestaurant><PosOrderPage /></RequireRestaurant>} />
                 <Route path="/kds" element={<RequireRole allow={canUseKitchen}><KdsPage /></RequireRole>} />
                 <Route path="/night-audit" element={<RequireRole allow={canManage}><NightAuditPage /></RequireRole>} />
                 <Route path="/purchasing" element={<RequireRole allow={canManage}><PurchasingPage /></RequireRole>} />

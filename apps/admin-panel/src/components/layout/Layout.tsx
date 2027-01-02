@@ -107,6 +107,7 @@ export function Layout() {
 
   const pageTitle = useMemo(() => {
     if (location.pathname.startsWith('/reservations/')) return 'Reservation';
+    if (location.pathname.startsWith('/pos/')) return 'Table order';
     return TITLES[location.pathname] ?? 'Stay desk';
   }, [location.pathname]);
 
@@ -161,7 +162,7 @@ export function Layout() {
     {
       label: 'Dining',
       items: [
-        { name: 'Restaurant floor', path: '/pos', icon: Utensils, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Restaurant floor', path: '/pos', icon: Utensils, show: roleAtLeast(user?.role, 'MANAGER') || user?.canEditDiningTables === true },
         { name: 'Kitchen', path: '/kds', icon: CookingPot, show: user?.role === 'KITCHEN' || roleAtLeast(user?.role, 'MANAGER') },
       ],
     },

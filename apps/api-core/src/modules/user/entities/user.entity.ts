@@ -79,6 +79,9 @@ export class User extends BaseEntity {
   })
   status: UserStatus;
 
+  @Column({ name: 'can_edit_dining_tables', type: 'boolean', default: false })
+  canEditDiningTables: boolean;
+
   @Column({ 
     name: 'profile_picture', 
     type: 'varchar',

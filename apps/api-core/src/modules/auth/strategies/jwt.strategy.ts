@@ -62,6 +62,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       lastName: user.lastName,
       role: user.role,
       status: user.status,
+      canEditDiningTables: user.role === 'SUPER_ADMIN' || user.role === 'OWNER' || user.canEditDiningTables === true,
       csrf: payload.csrf,
       sid: payload.sid,
       propertyId: session.propertyId,
