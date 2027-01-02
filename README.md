@@ -59,8 +59,7 @@ The side menu, with the roles that can see each item:
 | Property | Website content | `/guest-site` | Manager and above |
 | Property | Digital signage | `/signage` | Manager and above |
 | Property | Mail | `/mail` | Manager and above |
-| Property | Staff | `/staff` | All signed-in staff |
-| Property | Invite new staff | `/staff/invite` | Super admin and owner |
+| Property | Staff | `/staff` | All signed-in staff. Super admin and owner also get an **Invite new staff** button on that page |
 | Property | Settings | `/settings` | All signed-in staff |
 
 `/bookings` redirects to `/reservations`. Reservation detail is `/reservations/:id`. An owner or super admin can switch the active property from the header; other staff stay on their assigned property.
@@ -133,7 +132,7 @@ Supabase Auth holds guest and staff identities. The API verifies access tokens a
 
 - Staff roles stay in the `users` table. `POST /api/v1/auth/supabase` opens a staff session only for a linked staff account
 - With `SUPABASE_SECRET_KEY` set on the API (never on the public site, never with a `VITE_` prefix), staff passwords move into Supabase Auth on creation or on the next successful password sign-in
-- Super admin and owner can invite staff from **Invite new staff**. The invite uses Supabase Auth mail, not the Mail menu or Resend. The invited person sets a password on `/auth/callback` and keeps the role chosen at invite time
+- Super admin and owner can invite staff from the **Invite new staff** button on the Staff page. The invite uses Supabase Auth mail, not the Mail menu or Resend. The invited person sets a password on `/auth/callback` and keeps the role chosen at invite time
 - Guest routes under `/account` accept only a Supabase bearer token and only touch bookings owned by that account
 - Apple sign-in and SAML single sign-on are not wired. Google and Microsoft appear only after they are enabled in Supabase Auth
 
