@@ -57,8 +57,8 @@ export class FnbController {
 
   @Get('catalog')
   @Authenticated()
-  async catalog(@Request() req: ActorRequest) {
-    await this.fnb.assertCanUseFloor(this.actor(req));
+  catalog(@Request() req: ActorRequest) {
+    this.fnb.assertCanUseFloor(this.actor(req));
     return this.fnb.catalog(this.propertyId(req));
   }
 
@@ -132,8 +132,8 @@ export class FnbController {
 
   @Get('orders')
   @Authenticated()
-  async orders(@Request() req: ActorRequest) {
-    await this.fnb.assertCanUseFloor(this.actor(req));
+  orders(@Request() req: ActorRequest) {
+    this.fnb.assertCanUseFloor(this.actor(req));
     return this.fnb.listOrders(this.propertyId(req));
   }
 
