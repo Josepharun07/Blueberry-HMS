@@ -24,7 +24,6 @@ import { PublicModule } from './modules/public/public.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { RoomsModule } from './modules/rooms/rooms.module';
 import { FnbModule } from './modules/fnb/fnb.module';
-import { WellnessModule } from './modules/wellness/wellness.module';
 import { OutletStubsModule } from './modules/stubs/outlet-stubs.module';
 import { NightAuditModule } from './modules/night-audit/night-audit.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
@@ -68,7 +67,6 @@ import { clientIpOf, type GatewayRequest } from './common/guards/public-gateway'
     PaymentsModule,
     PublicModule,
     FnbModule,
-    WellnessModule,
     OutletStubsModule,
     NightAuditModule,
     PurchasingModule,

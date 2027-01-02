@@ -39,8 +39,6 @@ const TITLES: Record<string, string> = {
   '/calendar': 'Calendar',
   '/pos': 'Restaurant floor',
   '/kds': 'Kitchen',
-  '/spa': 'Spa desk',
-  '/activities': 'Activities',
   '/guests': 'Guests',
   '/payments': 'Payments',
   '/notifications': 'Notifications',
@@ -156,12 +154,10 @@ export function Layout() {
       ],
     },
     {
-      label: 'Dining and wellness',
+      label: 'Dining',
       items: [
         { name: 'Restaurant floor', path: '/pos', icon: Utensils, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Kitchen', path: '/kds', icon: CookingPot, show: user?.role === 'KITCHEN' || roleAtLeast(user?.role, 'MANAGER') },
-        { name: 'Spa desk', path: '/spa', icon: Sparkles, show: roleAtLeast(user?.role, 'FRONT_DESK') },
-        { name: 'Activities', path: '/activities', icon: CalendarDays, show: roleAtLeast(user?.role, 'FRONT_DESK') },
       ],
     },
     {
