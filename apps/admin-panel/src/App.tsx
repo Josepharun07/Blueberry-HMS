@@ -32,6 +32,8 @@ const InsightsPage = lazy(() => import('./pages/InsightsPage').then((module) => 
 const NotFoundPage = lazy(() => import('./pages/ErrorPages').then((module) => ({ default: module.NotFoundPage })));
 const GuestSitePage = lazy(() => import('./pages/GuestSitePage').then((module) => ({ default: module.GuestSitePage })));
 const Staff = lazy(() => import('./pages/Staff').then((module) => ({ default: module.Staff })));
+const SignagePage = lazy(() => import('./pages/SignagePage').then((module) => ({ default: module.SignagePage })));
+const DisplayPlayerPage = lazy(() => import('./pages/DisplayPlayerPage').then((module) => ({ default: module.DisplayPlayerPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -83,6 +85,7 @@ export default function App() {
             <Routes>
               <Route path="/login" element={<Login />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
+              <Route path="/display/:slug" element={<DisplayPlayerPage />} />
               <Route
                 element={
                   <PrivateRoute>
@@ -110,6 +113,7 @@ export default function App() {
                 <Route path="/insights" element={<RequireRole allow={canManage}><InsightsPage /></RequireRole>} />
                 <Route path="/guest-site" element={<RequireRole allow={canManage}><GuestSitePage /></RequireRole>} />
                 <Route path="/staff" element={<Staff />} />
+                <Route path="/signage" element={<RequireRole allow={canManage}><SignagePage /></RequireRole>} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

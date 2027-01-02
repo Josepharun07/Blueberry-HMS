@@ -57,6 +57,7 @@ The side menu, with the roles that can see each item:
 | Property | Night audit | `/night-audit` | Manager and above |
 | Property | Purchasing | `/purchasing` | Manager and above |
 | Property | Website content | `/guest-site` | Manager and above |
+| Property | Digital signage | `/signage` | Manager and above |
 | Property | Staff | `/staff` | All signed-in staff |
 | Property | Settings | `/settings` | All signed-in staff |
 
@@ -154,6 +155,12 @@ Managers and owners edit the public site at **Website content** (`/guest-site`).
 - The public website reads only the published page through `GET /api/v1/public/site`
 
 `VITE_PUBLIC_SITE_URL` (default `https://blueberryhillsmunnar.in`) is the link the editor uses to open the live site.
+
+## Digital signage
+
+Managers and owners create screens at **Digital signage** (`/signage`). Each display has its own username, password, session id, and device id. The player page is `/display/<name>` and does not use a staff login. Content can be video, an image, a slideshow, music, a website, or text, with fit and scale. The kitchen ticket board stays at `/kds`. A kitchen signage screen is a separate content page.
+
+Apply `apps/api-core/src/database/migrations/1740000000010-Signage.ts` before using signage on a database that does not synchronize schema.
 
 ## Analytics
 
