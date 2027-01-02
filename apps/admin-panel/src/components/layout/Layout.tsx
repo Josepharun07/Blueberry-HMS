@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api/http';
 import { useAuthStore } from '../../lib/store/authStore';
-import { roleAtLeast } from '../../lib/roles';
+import { canManageStaff, roleAtLeast } from '../../lib/roles';
 
 interface PropertyOption {
   id: string;
@@ -50,6 +50,7 @@ const TITLES: Record<string, string> = {
   '/purchasing': 'Purchasing',
   '/guest-site': 'Website content',
   '/staff': 'Staff',
+  '/staff/invite': 'Invite new staff',
   '/signage': 'Digital signage',
   '/mail': 'Mail',
 };
@@ -176,16 +177,19 @@ export function Layout() {
         { name: 'Website content', path: '/guest-site', icon: Globe, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Digital signage', path: '/signage', icon: Monitor, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Mail', path: '/mail', icon: Mail, show: roleAtLeast(user?.role, 'MANAGER') },
-        { name: 'Staff', path: '/staff', icon: Users, show: true },
+        {
+          name: 'Staff',
+          path: '/staff',
+          icon: Users,
+          show: true,
+          children: canManageStaff(user?.role)
+            ? [{ name: 'Invite new staff', path: '/staff/invite' }]
+            : [],
+        },
         { name: 'Settings', path: '/settings', icon: Settings, show: true },
       ],
     },
   ];
-
-  const isActive = (path: string) => {
-    if (path === '/') return location.pathname === '/';
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
-  };
 
   const nav = (
     <>
@@ -217,17 +221,28 @@ export function Layout() {
               <div>
                 {items.map((item) => {
                   const Icon = item.icon;
-                  const active = isActive(item.path);
+                  const children = 'children' in item ? item.children ?? [] : [];
                   return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      aria-current={active ? 'page' : undefined}
-                      className="stay-nav-link"
-                    >
-                      <Icon size={17} aria-hidden="true" />
-                      <span>{item.name}</span>
-                    </Link>
+                    <div key={item.path}>
+                      <Link
+                        to={item.path}
+                        aria-current={location.pathname === item.path ? 'page' : undefined}
+                        className="stay-nav-link"
+                      >
+                        <Icon size={17} aria-hidden="true" />
+                        <span>{item.name}</span>
+                      </Link>
+                      {children.map((child) => (
+                        <Link
+                          key={child.path}
+                          to={child.path}
+                          aria-current={location.pathname === child.path ? 'page' : undefined}
+                          className="stay-nav-link stay-nav-sublink"
+                        >
+                          <span>{child.name}</span>
+                        </Link>
+                      ))}
+                    </div>
                   );
                 })}
               </div>

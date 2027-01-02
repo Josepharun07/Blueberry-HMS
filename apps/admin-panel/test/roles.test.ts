@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canManage, canUseDesk, canUseKitchen, canUseRestaurant, canUseRooms, roleAtLeast } from '../src/lib/roles';
+import { canManage, canManageStaff, canUseDesk, canUseKitchen, canUseRestaurant, canUseRooms, roleAtLeast } from '../src/lib/roles';
 
 describe('roleAtLeast', () => {
   it.each([
@@ -30,5 +30,8 @@ describe('roleAtLeast', () => {
     expect(canUseRestaurant('FRONT_DESK')).toBe(false);
     expect(canUseRestaurant('FRONT_DESK', true)).toBe(true);
     expect(canUseRestaurant('KITCHEN')).toBe(false);
+    expect(canManageStaff('SUPER_ADMIN')).toBe(true);
+    expect(canManageStaff('OWNER')).toBe(true);
+    expect(canManageStaff('MANAGER')).toBe(false);
   });
 });

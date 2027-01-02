@@ -60,6 +60,7 @@ The side menu, with the roles that can see each item:
 | Property | Digital signage | `/signage` | Manager and above |
 | Property | Mail | `/mail` | Manager and above |
 | Property | Staff | `/staff` | All signed-in staff |
+| Property | Invite new staff | `/staff/invite` | Super admin and owner |
 | Property | Settings | `/settings` | All signed-in staff |
 
 `/bookings` redirects to `/reservations`. Reservation detail is `/reservations/:id`. An owner or super admin can switch the active property from the header; other staff stay on their assigned property.
@@ -115,14 +116,14 @@ A staff route needs a role, a capability, or an explicit authenticated marker. M
 
 | Area | Prefix | Notes |
 | --- | --- | --- |
-| Auth | `/auth` | `login`, `supabase`, `refresh`, `logout`, `me`, `properties`, `property` |
+| Auth | `/auth` | `login`, `supabase`, `invite/pending`, `invite/accept`, `refresh`, `logout`, `me`, `properties`, `property` |
 | Reservations | `/bookings` | Availability, quote, confirm, check-in/out, cancel, no-show, payments, invoice |
 | Guests, rooms, folios, payments | `/guests`, `/rooms`, `/folios`, `/payments` | Property-scoped |
 | Restaurant and kitchen | `/fnb` | Floor, tables, catalog, orders, fire, room charge, cash, KDS bump, offline drafts |
 | Website CMS | `/site` | Draft, publish, discard, revisions. Capability `site.manage` |
 | Insights | `/insights` | Read, refresh, CSV export |
 | Search, reports, night audit, purchasing | `/search`, `/reports`, `/night-audit`, `/purchasing` | |
-| Users, notifications, locks, channels | `/users`, `/notifications`, `/locks`, `/channels` | Staff list, create, edit, and remove need owner or super admin. Every signed-in staff member can read and edit their own allowed details at `/users/me`. Channel webhook is signed when `CHANNEL_WEBHOOK_SECRET` is set |
+| Users, notifications, locks, channels | `/users`, `/notifications`, `/locks`, `/channels` | Staff list, create, edit, remove, and invites need owner or super admin. Invites send through Supabase Auth mail and assign the role before the person joins. If `SUPABASE_SECRET_KEY` is missing, invite sending stops and the desk says so. Every signed-in staff member can read and edit their own allowed details at `/users/me`. Channel webhook is signed when `CHANNEL_WEBHOOK_SECRET` is set |
 
 Swagger is served only when `NODE_ENV` is not `production`.
 
@@ -132,6 +133,7 @@ Supabase Auth holds guest and staff identities. The API verifies access tokens a
 
 - Staff roles stay in the `users` table. `POST /api/v1/auth/supabase` opens a staff session only for a linked staff account
 - With `SUPABASE_SECRET_KEY` set on the API (never on the public site, never with a `VITE_` prefix), staff passwords move into Supabase Auth on creation or on the next successful password sign-in
+- Super admin and owner can invite staff from **Invite new staff**. The invite uses Supabase Auth mail, not the Mail menu or Resend. The invited person sets a password on `/auth/callback` and keeps the role chosen at invite time
 - Guest routes under `/account` accept only a Supabase bearer token and only touch bookings owned by that account
 - Apple sign-in and SAML single sign-on are not wired. Google and Microsoft appear only after they are enabled in Supabase Auth
 

@@ -445,6 +445,10 @@
   .stay-nav-link:focus-visible {
     outline-offset: -3px;
   }
+  .stay-nav-sublink {
+    padding-left: 50px;
+    font-size: 13px;
+  }
   .stay-nav-foot {
     padding: 20px 24px 16px;
     border-top: 1px solid rgba(255, 255, 255, 0.12);
