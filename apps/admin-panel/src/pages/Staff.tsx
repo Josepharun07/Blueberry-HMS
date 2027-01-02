@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../lib/api/http';
 import { useAuthStore } from '../lib/store/authStore';
-import { roleAtLeast } from '../lib/roles';
+import { canManageStaff, roleAtLeast } from '../lib/roles';
 import { PageSkeleton } from '../components/common/PageSkeleton';
 
 interface StaffUser {
@@ -152,6 +153,9 @@ export function Staff() {
               : 'You can edit your own name, phone, and password.'}
           </p>
         </div>
+        {canManageStaff(user?.role) && (
+          <Link className="btn btn-primary" to="/staff/invite">Invite new staff</Link>
+        )}
       </div>
       {error && <div className="banner-error" role="alert">{error}</div>}
       {notice && <output className="banner-ok block">{notice}</output>}

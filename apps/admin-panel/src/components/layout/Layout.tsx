@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api/http';
 import { useAuthStore } from '../../lib/store/authStore';
-import { canManageStaff, roleAtLeast } from '../../lib/roles';
+import { roleAtLeast } from '../../lib/roles';
 
 interface PropertyOption {
   id: string;
@@ -177,15 +177,7 @@ export function Layout() {
         { name: 'Website content', path: '/guest-site', icon: Globe, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Digital signage', path: '/signage', icon: Monitor, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Mail', path: '/mail', icon: Mail, show: roleAtLeast(user?.role, 'MANAGER') },
-        {
-          name: 'Staff',
-          path: '/staff',
-          icon: Users,
-          show: true,
-          children: canManageStaff(user?.role)
-            ? [{ name: 'Invite new staff', path: '/staff/invite' }]
-            : [],
-        },
+        { name: 'Staff', path: '/staff', icon: Users, show: true },
         { name: 'Settings', path: '/settings', icon: Settings, show: true },
       ],
     },
@@ -221,28 +213,17 @@ export function Layout() {
               <div>
                 {items.map((item) => {
                   const Icon = item.icon;
-                  const children = 'children' in item ? item.children ?? [] : [];
+                  const active = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(`${item.path}/`));
                   return (
-                    <div key={item.path}>
-                      <Link
-                        to={item.path}
-                        aria-current={location.pathname === item.path ? 'page' : undefined}
-                        className="stay-nav-link"
-                      >
-                        <Icon size={17} aria-hidden="true" />
-                        <span>{item.name}</span>
-                      </Link>
-                      {children.map((child) => (
-                        <Link
-                          key={child.path}
-                          to={child.path}
-                          aria-current={location.pathname === child.path ? 'page' : undefined}
-                          className="stay-nav-link stay-nav-sublink"
-                        >
-                          <span>{child.name}</span>
-                        </Link>
-                      ))}
-                    </div>
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      aria-current={active ? 'page' : undefined}
+                      className="stay-nav-link"
+                    >
+                      <Icon size={17} aria-hidden="true" />
+                      <span>{item.name}</span>
+                    </Link>
                   );
                 })}
               </div>
