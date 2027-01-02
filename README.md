@@ -150,6 +150,7 @@ Managers and owners edit the public site at **Website content** (`/guest-site`).
 - `POST /api/v1/site/publish` publishes, with an optional note
 - `POST /api/v1/site/discard` drops unpublished edits
 - `GET /api/v1/site/revisions` and `POST /api/v1/site/revisions/:version/restore` cover history
+- The draft preview follows the public page sections, photos, gallery, and questions
 - The public website reads only the published page through `GET /api/v1/public/site`
 
 `VITE_PUBLIC_SITE_URL` (default `https://blueberryhillsmunnar.in`) is the link the editor uses to open the live site.
