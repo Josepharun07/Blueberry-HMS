@@ -649,8 +649,9 @@
   color: var(--accent);
 }
 .pos-floor-shell {
-  background: #20252e;
-  color: #e8edf2;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -660,7 +661,8 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  border-bottom: 1px solid #343945;
+  border-bottom: 1px solid var(--line);
+  background: var(--muted);
 }
 .pos-zone-tabs {
   display: flex;
@@ -670,13 +672,14 @@
 .pos-zone-tab {
   min-height: 36px;
   padding: 0 12px;
-  border: 1px solid #525964;
-  background: transparent;
-  color: #d5dbe3;
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  color: var(--ink);
 }
 .pos-zone-tab.is-active {
-  background: #343945;
-  color: #fff;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-strong);
 }
 .pos-legend {
   display: flex;
@@ -697,7 +700,7 @@
 .pos-floor-canvas {
   position: relative;
   min-height: 620px;
-  background: #20252e;
+  background: var(--surface);
 }
 .pos-desk {
   position: absolute;
@@ -708,7 +711,7 @@
   background: transparent;
   min-height: 0;
   padding: 0;
-  color: #f4f7fa;
+  color: var(--ink);
 }
 .pos-desk-top {
   position: relative;
@@ -718,9 +721,9 @@
   justify-content: center;
   gap: 4px;
   border-radius: 10px;
-  background: #2c323c;
+  background: var(--raised);
   border: 2px solid var(--status);
-  box-shadow: 0 10px 22px rgb(0 0 0 / 28%);
+  box-shadow: 0 8px 18px rgb(31 32 52 / 10%);
   overflow: hidden;
 }
 .pos-desk-stripe {
@@ -739,11 +742,11 @@
 .pos-desk-top em {
   font-style: normal;
   font-size: 12px;
-  color: #d5dbe3;
+  color: var(--ink-soft);
   padding-left: 8px;
 }
 .pos-desk.is-selected .pos-desk-top {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
 .pos-desk.is-combined .pos-desk-top {
@@ -754,7 +757,8 @@
   width: 18px;
   height: 12px;
   border-radius: 5px 5px 3px 3px;
-  background: #c5ccd3;
+  background: #d8d9e4;
+  border: 1px solid var(--line-strong);
   box-shadow: inset 0 -3px 0 var(--status);
 }
 .pos-chair.side-top {
@@ -786,14 +790,14 @@
 .pos-order-shell {
   display: grid;
   gap: 16px;
-  background: #f6f5f8;
+  background: var(--surface);
   border-radius: 12px;
   padding: 16px;
 }
 .pos-order-menu,
 .pos-order-ticket {
   background: #fff;
-  border: 1px solid #e6e4ea;
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 16px;
 }
@@ -810,10 +814,10 @@
   gap: 4px;
   min-height: 72px;
   padding: 12px;
-  border: 1px solid #e0dee6;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #f7f6fa;
-  color: #2b2d3a;
+  background: var(--muted);
+  color: var(--ink);
   text-align: left;
 }
 .pos-cat-tiles button.is-active {
@@ -823,7 +827,7 @@
 }
 .pos-cat-tiles span {
   font-size: 12px;
-  color: #4d5163;
+  color: var(--ink-soft);
 }
 .pos-order-grid {
   display: grid;
@@ -837,11 +841,11 @@
   gap: 8px;
   min-height: 132px;
   padding: 12px;
-  border: 1px solid #e0dee6;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--raised);
   text-align: left;
-  color: #1f2034;
+  color: var(--ink);
 }
 .pos-order-grid button:disabled {
   opacity: 0.55;
@@ -865,7 +869,7 @@
   justify-content: space-between;
   align-items: baseline;
   padding-bottom: 10px;
-  border-bottom: 1px solid #eceaf0;
+  border-bottom: 1px solid var(--line);
 }
 .pos-ticket-head strong {
   font-size: 22px;
@@ -904,7 +908,7 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #4d5163;
+  color: var(--ink-soft);
 }
 .pos-fire {
   width: 100%;
