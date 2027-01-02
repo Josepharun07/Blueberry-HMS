@@ -2,7 +2,7 @@
 // Static security checks for CI. No network, no secrets, no hosted database.
 
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const failures = [];
 
@@ -10,7 +10,8 @@ function fail(message) {
   failures.push(message);
 }
 
-const tracked = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
+const gitBin = ['/usr/bin/git', '/usr/local/bin/git'].find((candidate) => existsSync(candidate)) ?? '/usr/bin/git';
+const tracked = execFileSync(gitBin, ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0')
   .filter(Boolean);
 
