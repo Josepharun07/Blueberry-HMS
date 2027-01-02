@@ -9,6 +9,7 @@ export interface SessionUser {
   role: string;
   propertyId?: string;
   canSwitchProperty?: boolean;
+  canEditDiningTables?: boolean;
 }
 
 interface AuthState {

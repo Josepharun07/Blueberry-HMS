@@ -1,67 +1,61 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type PointerEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Pencil } from 'lucide-react';
 import { apiFetch } from '../lib/api/http';
 import { PageSkeleton } from '../components/common/PageSkeleton';
+import {
+  STATUS_LABEL,
+  chairMarks,
+  tableBoxSize,
+  type FloorPayload,
+  type FloorStatus,
+  type FloorTable,
+} from '../lib/pos-floor';
 
-interface MenuItem {
+interface Editor {
   id: string;
-  name: string;
-  category: string;
-  pricePaise: number;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  assigned: boolean;
+  locked: boolean;
 }
 
-interface DiningTable {
-  id: string;
-  label: string;
-}
-
-interface OrderLine {
-  id: string;
-  name: string;
-  quantity: number;
-  unitPricePaise: number;
-}
-
-interface Order {
-  id: string;
-  tableId: string;
-  tableLabel: string;
-  status: string;
-  totalPaise: number;
-  lines: OrderLine[];
-}
-
-interface Stay {
-  bookingId: string;
-  roomNumber: string;
-  guestName: string;
-}
-
-function rupees(paise: number): string {
-  return `₹${(paise / 100).toFixed(2)}`;
-}
+const EMPTY: FloorPayload = {
+  canEdit: false,
+  canAssignEditors: false,
+  zones: ['Main room'],
+  statusColours: { VACANT: '#3f9d4a', OCCUPIED: '#d4b106', FIRED: '#2b7fbf' },
+  tables: [],
+};
 
 export function PosPage() {
-  const [tables, setTables] = useState<DiningTable[]>([]);
-  const [items, setItems] = useState<MenuItem[]>([]);
-  const [order, setOrder] = useState<Order | null>(null);
-  const [stays, setStays] = useState<Stay[]>([]);
-  const [roomNumber, setRoomNumber] = useState('');
-  const [guestLastName, setGuestLastName] = useState('');
+  const navigate = useNavigate();
+  const [floor, setFloor] = useState<FloorPayload>(EMPTY);
+  const [zone, setZone] = useState('Main room');
   const [error, setError] = useState('');
-  const [offlineNote, setOfflineNote] = useState('');
   const [loading, setLoading] = useState(true);
-  const [draftLines, setDraftLines] = useState<Array<{ menuItemId: string; quantity: number }>>([]);
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [editors, setEditors] = useState<Editor[]>([]);
+  const [draft, setDraft] = useState({ label: '', seats: 4, zone: 'Main room' });
+  const [colours, setColours] = useState(EMPTY.statusColours);
+  const [zonesText, setZonesText] = useState('Main room, Patio, Terrace');
 
   const load = async () => {
-    const response = await apiFetch('/api/v1/fnb/catalog');
+    const response = await apiFetch('/api/v1/fnb/floor');
     if (!response.ok) {
-      setError('The restaurant menu could not be loaded');
+      setError('The restaurant floor could not be loaded');
       setLoading(false);
       return;
     }
-    const data = await response.json() as { tables: DiningTable[]; items: MenuItem[] };
-    setTables(data.tables);
-    setItems(data.items);
+    const data = await response.json() as FloorPayload;
+    setFloor(data);
+    setColours(data.statusColours);
+    setZonesText(data.zones.join(', '));
+    setZone((current) => data.zones.includes(current) ? current : data.zones[0] ?? 'Main room');
+    setDraft((current) => ({ ...current, zone: data.zones.includes(current.zone) ? current.zone : data.zones[0] ?? 'Main room' }));
     setLoading(false);
   };
 
@@ -69,122 +63,135 @@ export function PosPage() {
     void load();
   }, []);
 
-  const loadStays = async () => {
-    const staysResponse = await apiFetch('/api/v1/fnb/in-house');
-    if (staysResponse.ok) {
-      setStays(await staysResponse.json() as Stay[]);
-    }
+  useEffect(() => {
+    if (!editing || !floor.canAssignEditors) return;
+    void apiFetch('/api/v1/fnb/floor/editors').then(async (response) => {
+      if (response.ok) setEditors(await response.json() as Editor[]);
+    });
+  }, [editing, floor.canAssignEditors]);
+
+  const visible = useMemo(
+    () => floor.tables.filter((table) => table.zone === zone),
+    [floor.tables, zone],
+  );
+
+  const applyFloor = (data: FloorPayload) => {
+    setFloor(data);
+    setColours(data.statusColours);
+    setZonesText(data.zones.join(', '));
   };
 
-  const openTable = async (tableId: string) => {
+  const saveTable = async (table: Partial<FloorTable> & { label: string; seats: number; zone: string; posX: number; posY: number }) => {
     setError('');
-    const response = await apiFetch('/api/v1/fnb/orders', {
+    const response = await apiFetch('/api/v1/fnb/tables', {
+      method: 'POST',
+      body: JSON.stringify(table),
+    });
+    if (!response.ok) {
+      setError('That table could not be saved');
+      return;
+    }
+    applyFloor(await response.json() as FloorPayload);
+  };
+
+  const addTable = async () => {
+    const nextNumber = floor.tables.length + 1;
+    await saveTable({
+      label: draft.label.trim() || `T${nextNumber}`,
+      seats: draft.seats,
+      zone: draft.zone,
+      posX: 80 + (floor.tables.length % 4) * 170,
+      posY: 80 + Math.floor(floor.tables.length / 4) * 150,
+    });
+    setDraft({ ...draft, label: '' });
+  };
+
+  const combine = async () => {
+    setError('');
+    const response = await apiFetch('/api/v1/fnb/tables/combine', {
+      method: 'POST',
+      body: JSON.stringify({ tableIds: selected }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({ message: 'Those tables could not be combined' }));
+      setError(typeof body.message === 'string' ? body.message : 'Those tables could not be combined');
+      return;
+    }
+    setSelected([]);
+    applyFloor(await response.json() as FloorPayload);
+  };
+
+  const uncombine = async (tableId: string) => {
+    setError('');
+    const response = await apiFetch('/api/v1/fnb/tables/uncombine', {
       method: 'POST',
       body: JSON.stringify({ tableId }),
     });
     if (!response.ok) {
-      setError('That table could not be opened');
+      const body = await response.json().catch(() => ({ message: 'Those tables could not be separated' }));
+      setError(typeof body.message === 'string' ? body.message : 'Those tables could not be separated');
       return;
     }
-    const next = await response.json() as Order;
-    setOrder(next);
-    if (next.status === 'FIRED') {
-      await loadStays();
-    }
+    applyFloor(await response.json() as FloorPayload);
   };
 
-  const addItem = async (menuItemId: string) => {
-    if (!order) return;
+  const saveSettings = async () => {
     setError('');
-    if (!navigator.onLine) {
-      const next = [...draftLines, { menuItemId, quantity: 1 }];
-      setDraftLines(next);
-      localStorage.setItem('bh_pos_draft', JSON.stringify({
-        clientDraftId: `draft-${order.tableId}`,
-        tableId: order.tableId,
-        lines: next,
+    const zones = zonesText.split(',').map((item) => item.trim()).filter(Boolean);
+    const response = await apiFetch('/api/v1/fnb/floor/settings', {
+      method: 'PUT',
+      body: JSON.stringify({ zones, statusColours: colours }),
+    });
+    if (!response.ok) {
+      setError('Floor settings could not be saved');
+      return;
+    }
+    applyFloor(await response.json() as FloorPayload);
+  };
+
+  const assign = async (person: Editor, assigned: boolean) => {
+    const response = await apiFetch(`/api/v1/fnb/floor/editors/${person.id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ assigned }),
+    });
+    if (!response.ok) {
+      setError('That table editor could not be updated');
+      return;
+    }
+    setEditors(await response.json() as Editor[]);
+  };
+
+  const onTableClick = (table: FloorTable) => {
+    if (editing) {
+      setSelected((current) => current.includes(table.id) ? current.filter((id) => id !== table.id) : [...current, table.id]);
+      return;
+    }
+    navigate(`/pos/${table.id}`);
+  };
+
+  const onDrag = (table: FloorTable, event: PointerEvent<HTMLButtonElement>) => {
+    if (!editing) return;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const originX = table.posX;
+    const originY = table.posY;
+    const move = (next: PointerEvent) => {
+      const posX = Math.max(16, originX + next.clientX - startX);
+      const posY = Math.max(16, originY + next.clientY - startY);
+      setFloor((current) => ({
+        ...current,
+        tables: current.tables.map((item) => item.id === table.id ? { ...item, posX, posY } : item),
       }));
-      setOfflineNote('Offline draft saved on this device. Fire still needs a connection.');
-      return;
-    }
-    const response = await apiFetch(`/api/v1/fnb/orders/${order.id}/lines`, {
-      method: 'POST',
-      body: JSON.stringify({ menuItemId, quantity: 1 }),
-    });
-    if (!response.ok) {
-      setError('That item could not be added');
-      return;
-    }
-    setOrder(await response.json() as Order);
-  };
-
-  const fire = async () => {
-    if (!order) return;
-    setError('');
-    if (!navigator.onLine) {
-      setError('Fire needs a connection. The offline draft stays on this device.');
-      return;
-    }
-    const saved = localStorage.getItem('bh_pos_draft');
-    if (saved) {
-      const draft = JSON.parse(saved) as { clientDraftId: string; tableId: string; lines: Array<{ menuItemId: string; quantity: number }> };
-      await apiFetch('/api/v1/fnb/drafts', { method: 'POST', body: JSON.stringify(draft) });
-      for (const line of draft.lines) {
-        const added = await apiFetch(`/api/v1/fnb/orders/${order.id}/lines`, {
-          method: 'POST',
-          body: JSON.stringify(line),
-        });
-        if (!added.ok) {
-          setError('The offline draft could not be applied to this check');
-          return;
-        }
-      }
-      localStorage.removeItem('bh_pos_draft');
-      setDraftLines([]);
-      setOfflineNote('');
-    }
-    const response = await apiFetch(`/api/v1/fnb/orders/${order.id}/fire`, { method: 'POST' });
-    if (!response.ok) {
-      const body = await response.json().catch(() => ({ message: 'The check could not be fired' }));
-      setError(typeof body.message === 'string' ? body.message : 'The check could not be fired');
-      return;
-    }
-    setOrder(await response.json() as Order);
-    await loadStays();
-  };
-
-  const chargeRoom = async () => {
-    if (!order) return;
-    const stay = stays.find((item) => item.roomNumber === roomNumber.trim());
-    if (!stay) {
-      setError('Choose an in-house room');
-      return;
-    }
-    setError('');
-    const response = await apiFetch(`/api/v1/fnb/orders/${order.id}/room-charge`, {
-      method: 'POST',
-      body: JSON.stringify({
-        bookingId: stay.bookingId,
-        roomNumber: roomNumber.trim(),
-        guestLastName: guestLastName.trim(),
-      }),
-    });
-    if (!response.ok) {
-      setError('The room charge was refused. Check the room and guest name.');
-      return;
-    }
-    setOrder(null);
-  };
-
-  const settleCash = async () => {
-    if (!order) return;
-    setError('');
-    const response = await apiFetch(`/api/v1/fnb/orders/${order.id}/cash`, { method: 'POST' });
-    if (!response.ok) {
-      setError('Cash settlement was refused');
-      return;
-    }
-    setOrder(null);
+    };
+    const stop = (next: PointerEvent) => {
+      window.removeEventListener('pointermove', move as unknown as EventListener);
+      window.removeEventListener('pointerup', stop as unknown as EventListener);
+      const posX = Math.max(16, originX + next.clientX - startX);
+      const posY = Math.max(16, originY + next.clientY - startY);
+      void saveTable({ ...table, posX, posY });
+    };
+    window.addEventListener('pointermove', move as unknown as EventListener);
+    window.addEventListener('pointerup', stop as unknown as EventListener);
   };
 
   if (loading) return <PageSkeleton variant="cards" label="Loading the restaurant floor" />;
@@ -196,64 +203,157 @@ export function PosPage() {
           <div className="page-kicker">Restaurant</div>
           <h1 className="page-title">POS floor</h1>
         </div>
+        {floor.canEdit && (
+          <button
+            type="button"
+            className="pos-edit-icon"
+            aria-label={editing ? 'Close floor editing' : 'Edit restaurant tables'}
+            aria-pressed={editing}
+            onClick={() => {
+              setEditing((open) => !open);
+              setSelected([]);
+            }}
+          >
+            <Pencil size={16} aria-hidden="true" />
+          </button>
+        )}
       </div>
       {error && <div className="banner-error mb-4">{error}</div>}
-      {offlineNote && <div className="mb-4 rounded border border-l-[3px] border-amber-200 border-l-amber-700 bg-amber-50 px-4 py-3 text-sm text-amber-800">{offlineNote}</div>}
-      <div className="grid gap-6 xl:grid-cols-[220px_1fr_280px]">
-        <div className="card">
-          <h2 className="text-lg mb-3">Tables</h2>
-          <div className="space-y-2">
-            {tables.map((table) => (
-              <button key={table.id} className="btn w-full" onClick={() => void openTable(table.id)}>
-                {table.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="card">
-          <h2 className="text-lg mb-3">Menu</h2>
-          <div className="space-y-2">
-            {items.map((item) => (
+      <div className="pos-floor-shell">
+        <div className="pos-floor-toolbar">
+          <div className="pos-zone-tabs" role="tablist" aria-label="Restaurant rooms">
+            {floor.zones.map((item) => (
               <button
-                key={item.id}
-                className="w-full rounded border border-[color:var(--line)] px-3 py-2 text-left transition-colors enabled:hover:border-[color:var(--accent)] enabled:hover:bg-[color:var(--accent-soft)] disabled:opacity-50"
-                disabled={!order || order.status !== 'OPEN'}
-                onClick={() => void addItem(item.id)}
+                key={item}
+                type="button"
+                role="tab"
+                aria-selected={item === zone}
+                className={item === zone ? 'pos-zone-tab is-active' : 'pos-zone-tab'}
+                onClick={() => setZone(item)}
               >
-                <span className="font-medium">{item.name}</span>
-                <span className="float-right">{rupees(item.pricePaise)}</span>
-                <div className="text-xs text-gray-500">{item.category}</div>
+                {item}
               </button>
             ))}
           </div>
+          <div className="pos-legend">
+            {(Object.keys(STATUS_LABEL) as FloorStatus[]).map((status) => (
+              <span key={status}>
+                <i style={{ background: floor.statusColours[status] }} />
+                {STATUS_LABEL[status]}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="card">
-          <h2 className="text-lg mb-3">{order ? `Table ${order.tableLabel}` : 'No check open'}</h2>
-          {order && (
-            <>
-              <ul className="space-y-2 mb-4">
-                {order.lines.map((line) => (
-                  <li key={line.id} className="text-sm">{line.quantity} × {line.name}</li>
+        <div className="pos-floor-canvas" aria-label={`${zone} tables`}>
+          {visible.map((table) => {
+            const size = tableBoxSize(table.seats);
+            const chairs = chairMarks(table.seats, size.width, size.height);
+            const combined = table.combinedLabels.length > 1;
+            return (
+              <button
+                key={table.id}
+                type="button"
+                className={`pos-table ${selected.includes(table.id) ? 'is-selected' : ''} ${combined ? 'is-combined' : ''}`}
+                style={{
+                  left: table.posX,
+                  top: table.posY,
+                  width: size.width,
+                  height: size.height,
+                  background: floor.statusColours[table.status],
+                }}
+                onClick={() => onTableClick(table)}
+                onPointerDown={(event) => onDrag(table, event)}
+              >
+                {chairs.map((chair, index) => (
+                  <span key={`${table.id}-seat-${index}`} className="pos-chair" style={{ left: chair.x, top: chair.y }} />
                 ))}
-              </ul>
-              <div className="text-sm mb-4">Total {rupees(order.totalPaise)} · {order.status}</div>
-              {order.status === 'OPEN' && (
-                <button className="btn btn-primary w-full" onClick={() => void fire()}>Fire to kitchen</button>
-              )}
-              {order.status === 'FIRED' && (
-                <div className="space-y-3">
-                  <button className="btn w-full" onClick={() => void settleCash()}>Settle cash</button>
-                  <label className="label" htmlFor="room-number">Room number</label>
-                  <input id="room-number" className="input" value={roomNumber} onChange={(event) => setRoomNumber(event.target.value)} />
-                  <label className="label" htmlFor="guest-last-name">Guest last name</label>
-                  <input id="guest-last-name" className="input" value={guestLastName} onChange={(event) => setGuestLastName(event.target.value)} />
-                  <button className="btn btn-primary w-full" onClick={() => void chargeRoom()}>Charge room</button>
-                </div>
-              )}
-            </>
-          )}
+                <strong>{combined ? table.combinedLabels.join('+') : table.label}</strong>
+                <em>{table.seats} seats</em>
+              </button>
+            );
+          })}
         </div>
       </div>
+
+      {editing && floor.canEdit && (
+        <div className="card mt-6 space-y-4">
+          <h2 className="text-lg">Floor settings</h2>
+          <div className="grid gap-3 md:grid-cols-4">
+            <label className="text-sm">Table number
+              <input className="input mt-1" value={draft.label} onChange={(event) => setDraft({ ...draft, label: event.target.value })} placeholder="T8" />
+            </label>
+            <label className="text-sm">Seats
+              <input className="input mt-1" type="number" min={1} max={20} value={draft.seats} onChange={(event) => setDraft({ ...draft, seats: Number(event.target.value) })} />
+            </label>
+            <label className="text-sm">Room
+              <select className="input mt-1" value={draft.zone} onChange={(event) => setDraft({ ...draft, zone: event.target.value })}>
+                {floor.zones.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <button className="btn btn-primary self-end" type="button" onClick={() => void addTable()}>Add table</button>
+          </div>
+          {selected.length > 0 && (
+            <div className="grid gap-3 md:grid-cols-3">
+              {floor.tables.filter((table) => selected.includes(table.id)).map((table) => (
+                <div key={table.id} className="rounded border border-[color:var(--line)] p-3">
+                  <div className="font-medium">{table.label}</div>
+                  <label className="text-sm">Seats
+                    <input
+                      className="input mt-1"
+                      type="number"
+                      min={1}
+                      max={20}
+                      defaultValue={table.seats}
+                      onBlur={(event) => void saveTable({ ...table, seats: Number(event.target.value) })}
+                    />
+                  </label>
+                  {table.combinedGroupId && (
+                    <button className="btn mt-2" type="button" onClick={() => void uncombine(table.id)}>Separate combined tables</button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <button className="btn" type="button" disabled={selected.length < 2} onClick={() => void combine()}>Combine selected tables</button>
+            <p className="text-sm text-[color:var(--ink-soft)] self-center">Seat counts stay fixed. Combined tables share one check.</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            {(Object.keys(STATUS_LABEL) as FloorStatus[]).map((status) => (
+              <label key={status} className="text-sm">{STATUS_LABEL[status]} colour
+                <input className="input mt-1" type="color" value={colours[status]} onChange={(event) => setColours({ ...colours, [status]: event.target.value })} />
+              </label>
+            ))}
+          </div>
+          <label className="text-sm">Rooms
+            <input className="input mt-1" value={zonesText} onChange={(event) => setZonesText(event.target.value)} />
+          </label>
+          <button className="btn btn-primary" type="button" onClick={() => void saveSettings()}>Save colours and rooms</button>
+          {floor.canAssignEditors && (
+            <div>
+              <h3 className="text-base mb-2">People who can edit tables</h3>
+              <p className="text-sm text-[color:var(--ink-soft)] mb-3">Super admin and owner can already edit. Assign anyone else who should change the floor.</p>
+              <ul className="space-y-2">
+                {editors.map((person) => (
+                  <li key={person.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span>{person.firstName} {person.lastName} · {person.role.replaceAll('_', ' ')}</span>
+                    <label className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={person.locked || person.assigned}
+                        disabled={person.locked}
+                        onChange={(event) => void assign(person, event.target.checked)}
+                      />
+                      Can edit tables
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-sm mt-3"><Link className="underline" to="/staff">Staff</Link> can also assign this access.</p>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

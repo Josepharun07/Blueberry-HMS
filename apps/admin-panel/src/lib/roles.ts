@@ -17,3 +17,6 @@ export const canUseDesk = (role: string | undefined) => roleAtLeast(role, 'FRONT
 export const canUseRooms = (role: string | undefined) => roleAtLeast(role, 'HOUSEKEEPING');
 export const canManage = (role: string | undefined) => roleAtLeast(role, 'MANAGER');
 export const canUseKitchen = (role: string | undefined) => role === 'KITCHEN' || roleAtLeast(role, 'MANAGER');
+export const canManageStaff = (role: string | undefined) => role === 'SUPER_ADMIN' || role === 'OWNER';
+export const canUseRestaurant = (role: string | undefined, assigned?: boolean) =>
+  canManage(role) || assigned === true;

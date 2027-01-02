@@ -12,4 +12,16 @@ export class DiningTable extends BaseEntity {
 
   @Column({ type: 'int' })
   seats: number;
+
+  @Column({ type: 'varchar', length: 40, default: 'Main room' })
+  zone: string;
+
+  @Column({ name: 'pos_x', type: 'int', default: 80 })
+  posX: number;
+
+  @Column({ name: 'pos_y', type: 'int', default: 80 })
+  posY: number;
+
+  @Column({ name: 'combined_group_id', type: 'uuid', nullable: true })
+  combinedGroupId: string | null;
 }

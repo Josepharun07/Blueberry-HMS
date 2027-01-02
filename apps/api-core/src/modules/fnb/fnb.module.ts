@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Booking } from '../bookings/entities/booking.entity';
+import { User } from '../user/entities/user.entity';
 import { FolioModule } from '../folio/folio.module';
+import { DiningFloorSettings } from './entities/dining-floor-settings.entity';
 import { DiningTable } from './entities/dining-table.entity';
 import { InventoryItem } from './entities/inventory-item.entity';
 import { KitchenTicket } from './entities/kitchen-ticket.entity';
@@ -23,6 +25,8 @@ import { FnbService } from './fnb.service';
       InventoryItem,
       RecipeLine,
       DiningTable,
+      DiningFloorSettings,
+      User,
       OutletOrder,
       OutletOrderLine,
       KitchenTicket,

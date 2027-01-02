@@ -12,6 +12,7 @@ interface StaffUser {
   phoneNumber: string | null;
   role: string;
   status: string;
+  canEditDiningTables?: boolean;
 }
 
 const ROLES = ['FRONT_DESK', 'HOUSEKEEPING', 'MAINTENANCE', 'KITCHEN', 'MANAGER', 'OWNER'];
@@ -109,7 +110,7 @@ export function Staff() {
     await load();
   };
 
-  const savePerson = async (person: StaffUser, patch: Record<string, string>) => {
+  const savePerson = async (person: StaffUser, patch: Record<string, string | boolean>) => {
     setError('');
     setNotice('');
     const response = await apiFetch(`/api/v1/users/${person.id}`, {
@@ -233,7 +234,7 @@ function StaffRow({
   person: StaffUser;
   actorRole?: string;
   actorId?: string;
-  onSave: (person: StaffUser, patch: Record<string, string>) => Promise<void>;
+  onSave: (person: StaffUser, patch: Record<string, string | boolean>) => Promise<void>;
   onRemove: (person: StaffUser) => Promise<void>;
 }>) {
   const [firstName, setFirstName] = useState(person.firstName);
@@ -241,6 +242,7 @@ function StaffRow({
   const [email, setEmail] = useState(person.email);
   const [role, setRole] = useState(person.role);
   const [status, setStatus] = useState(person.status);
+  const [canEditDiningTables, setCanEditDiningTables] = useState(person.canEditDiningTables === true);
   const [password, setPassword] = useState('');
   const locked = person.role === 'SUPER_ADMIN' && actorRole !== 'SUPER_ADMIN';
 
@@ -250,6 +252,7 @@ function StaffRow({
     setEmail(person.email);
     setRole(person.role);
     setStatus(person.status);
+    setCanEditDiningTables(person.canEditDiningTables === true);
     setPassword('');
   }, [person]);
 
@@ -288,11 +291,21 @@ function StaffRow({
               email,
               role,
               status,
+              canEditDiningTables: person.role === 'SUPER_ADMIN' || person.role === 'OWNER' ? true : canEditDiningTables,
               ...(password ? { password } : {}),
             })}
           >
             Save
           </button>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={person.role === 'SUPER_ADMIN' || person.role === 'OWNER' || canEditDiningTables}
+              disabled={locked || person.role === 'SUPER_ADMIN' || person.role === 'OWNER'}
+              onChange={(event) => setCanEditDiningTables(event.target.checked)}
+            />
+            Edit tables
+          </label>
           <button className="btn" type="button" disabled={locked || person.id === actorId} onClick={() => void onRemove(person)}>
             Remove
           </button>
