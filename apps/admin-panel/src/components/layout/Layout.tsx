@@ -18,6 +18,7 @@ import {
   Utensils,
   Wallet,
   Globe,
+  Mail,
   Monitor,
   X,
 } from 'lucide-react';
@@ -50,6 +51,7 @@ const TITLES: Record<string, string> = {
   '/guest-site': 'Website content',
   '/staff': 'Staff',
   '/signage': 'Digital signage',
+  '/mail': 'Mail',
 };
 
 export function Layout() {
@@ -172,6 +174,7 @@ export function Layout() {
         { name: 'Purchasing', path: '/purchasing', icon: ShoppingBag, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Website content', path: '/guest-site', icon: Globe, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Digital signage', path: '/signage', icon: Monitor, show: roleAtLeast(user?.role, 'MANAGER') },
+        { name: 'Mail', path: '/mail', icon: Mail, show: roleAtLeast(user?.role, 'MANAGER') },
         { name: 'Staff', path: '/staff', icon: Users, show: true },
         { name: 'Settings', path: '/settings', icon: Settings, show: true },
       ],

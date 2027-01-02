@@ -34,6 +34,7 @@ const GuestSitePage = lazy(() => import('./pages/GuestSitePage').then((module) =
 const Staff = lazy(() => import('./pages/Staff').then((module) => ({ default: module.Staff })));
 const SignagePage = lazy(() => import('./pages/SignagePage').then((module) => ({ default: module.SignagePage })));
 const DisplayPlayerPage = lazy(() => import('./pages/DisplayPlayerPage').then((module) => ({ default: module.DisplayPlayerPage })));
+const MailPage = lazy(() => import('./pages/MailPage').then((module) => ({ default: module.MailPage })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -114,6 +115,7 @@ export default function App() {
                 <Route path="/guest-site" element={<RequireRole allow={canManage}><GuestSitePage /></RequireRole>} />
                 <Route path="/staff" element={<Staff />} />
                 <Route path="/signage" element={<RequireRole allow={canManage}><SignagePage /></RequireRole>} />
+                <Route path="/mail" element={<RequireRole allow={canManage}><MailPage /></RequireRole>} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

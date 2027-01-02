@@ -58,6 +58,7 @@ The side menu, with the roles that can see each item:
 | Property | Purchasing | `/purchasing` | Manager and above |
 | Property | Website content | `/guest-site` | Manager and above |
 | Property | Digital signage | `/signage` | Manager and above |
+| Property | Mail | `/mail` | Manager and above |
 | Property | Staff | `/staff` | All signed-in staff |
 | Property | Settings | `/settings` | All signed-in staff |
 
@@ -162,6 +163,12 @@ Managers and owners create screens at **Digital signage** (`/signage`). Each dis
 
 Apply `apps/api-core/src/database/migrations/1740000000010-Signage.ts` before using signage on a database that does not synchronize schema.
 
+## Mail
+
+Managers and owners edit outgoing mail at **Mail** (`/mail`). They can change the booking and invoice messages, set the reply address, and send a custom message through Resend.
+
+Sending needs `RESEND_API_KEY` and `RESEND_FROM_ADDRESS`. If either is missing, the Mail menu still opens and sending stops. Apply `apps/api-core/src/database/migrations/1740000000011-Mail.ts` before using Mail on a database that does not synchronize schema.
+
 ## Analytics
 
 Two different paths:
@@ -220,6 +227,7 @@ Production environment (set in Vercel, never committed):
 - `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWKS_URL`
 - `SUPABASE_SECRET_KEY` on **this** project only
 - Production admin seed pair `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD`, scoped to Production, with the password stored as a Secret. Production does not seed front desk, manager, or housekeeping accounts
+- `RESEND_API_KEY` and `RESEND_FROM_ADDRESS` before the Mail menu can send. Leave both unset until those values exist; do not invent them
 
 The public website is a separate Vercel project (`bbh-public-site`) on https://blueberryhillsmunnar.in.
 
