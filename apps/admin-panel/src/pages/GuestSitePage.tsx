@@ -270,7 +270,7 @@ export function GuestSitePage() {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(320px,420px)]">
         <form id="site-editor" onSubmit={save} className="min-w-0 space-y-4">
           {tab === 'home' && (
             <>
@@ -454,6 +454,7 @@ export function GuestSitePage() {
         <aside className="xl:sticky xl:top-24 xl:self-start" aria-label="Draft preview">
           <div className="page-kicker mb-2">Draft preview</div>
           <Preview draft={draft} />
+          <p className="mt-2 text-xs text-[color:var(--ink-soft)]">This preview follows the public page sections, photos, gallery, and questions. Publishing is still what guests see.</p>
         </aside>
       </div>
     </div>
@@ -470,34 +471,113 @@ function keyed(items: Item[]) {
   });
 }
 
+function httpsUrl(value: string) {
+  return /^https:\/\/[^\s]+$/.test(value) ? value : '';
+}
+
 function Preview({ draft }: Readonly<{ draft: SiteDraft }>) {
   const shown = (id: string) => !draft.hiddenSections.includes(id);
-  const image = draft.heroImageUrl.startsWith('https://') ? draft.heroImageUrl : '';
+  const hero = httpsUrl(draft.heroImageUrl);
+  const about = httpsUrl(draft.aboutImageUrl);
+  const gallery = draft.gallery.filter((item) => httpsUrl(item.imageUrl));
   return (
-    <div className="site-preview overflow-hidden rounded-[12px] border border-[#d3e2ef] bg-[#f4f8fc] text-[#0c2744]">
+    <div className="site-preview max-h-[80vh] overflow-auto rounded-[12px] border border-[#d3e2ef] bg-[#f4f8fc] text-[#0c2744]">
       {draft.announcement && <div className="bg-[#1a4f8b] px-3 py-1.5 text-center text-xs text-white">{draft.announcement}</div>}
       <div
         className="bg-[#0e3358] bg-cover bg-center p-5 text-white"
-        style={image ? { backgroundImage: `linear-gradient(rgba(12,39,68,.45), rgba(12,39,68,.7)), url("${image}")` } : undefined}
+        style={hero ? { backgroundImage: `linear-gradient(rgba(12,39,68,.45), rgba(12,39,68,.7)), url("${hero}")` } : undefined}
       >
         <div className="text-[10px] uppercase tracking-widest">{draft.heroKicker || 'Blueberry Hills · Munnar'}</div>
         <div className="mt-2 font-serif text-2xl leading-tight">{draft.heroTitle}</div>
         <p className="mt-2 text-xs text-white/85">{draft.heroBody}</p>
         <span className="mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs text-[#0e3358]">{draft.heroCta || 'Reserve a stay'}</span>
       </div>
-      <div className="space-y-4 p-4 text-xs">
-        {shown('about') && <div><div className="font-serif text-lg">{draft.aboutTitle}</div><p className="text-[#3d5a73]">{draft.aboutBody}</p></div>}
-        {shown('highlights') && draft.highlights.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">
-            {keyed(draft.highlights).map(({ item, key }) => <div key={key} className="rounded-[8px] bg-white p-2 font-medium">{item.title}</div>)}
-          </div>
+      <div className="space-y-5 p-4 text-xs">
+        {shown('about') && (
+          <section className="space-y-2">
+            {about && <img src={about} alt="" className="h-28 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />}
+            <div className="text-[10px] uppercase tracking-widest text-[#3d5a73]">{draft.aboutKicker || 'The resort'}</div>
+            <div className="font-serif text-lg">{draft.aboutTitle}</div>
+            <p className="whitespace-pre-wrap text-[#3d5a73]">{draft.aboutBody}</p>
+          </section>
         )}
-        {shown('rooms') && <div className="font-serif text-lg">{draft.roomsTitle || 'Choose a room type'}</div>}
-        {keyed(draft.sections).map(({ item, key }) => <div key={key} className="font-serif text-lg">{item.title}</div>)}
-        {shown('gallery') && draft.gallery.length > 0 && <div>{draft.galleryTitle || 'Gallery'} · {draft.gallery.length} photos</div>}
-        {shown('faq') && draft.faqs.length > 0 && <div>{draft.faqTitle || 'Good to know'} · {draft.faqs.length} questions</div>}
-        <div className="font-serif text-lg">{draft.bookingTitle || 'Find an open room'}</div>
-        <div className="border-t border-[#d3e2ef] pt-2 text-[#3d5a73]">{draft.footerText || draft.contactEmail}</div>
+        {shown('highlights') && draft.highlights.length > 0 && (
+          <section className="grid grid-cols-1 gap-2">
+            {keyed(draft.highlights).map(({ item, key }) => (
+              <article key={key} className="rounded-[8px] bg-white p-2">
+                <div className="font-medium">{item.title}</div>
+                <p className="mt-1 text-[#3d5a73]">{item.body}</p>
+              </article>
+            ))}
+          </section>
+        )}
+        {shown('rooms') && (
+          <section className="space-y-2">
+            <div className="font-serif text-lg">{draft.roomsTitle || 'Choose a room type'}</div>
+            <p className="text-[#3d5a73]">{draft.roomsIntro}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {draft.roomTypes.map((room) => (
+                <article key={room.type} className="overflow-hidden rounded-[8px] bg-white">
+                  {httpsUrl(room.imageUrl) && <img src={room.imageUrl} alt="" className="h-16 w-full object-cover" referrerPolicy="no-referrer" />}
+                  <div className="p-2">
+                    <div className="font-medium">{room.title || room.type}</div>
+                    {room.body && <p className="mt-1 text-[#3d5a73]">{room.body}</p>}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+        {draft.sections.map((section, index) => {
+          const image = httpsUrl(section.imageUrl);
+          return (
+            <section key={`${section.title}-${index}`} className="space-y-2">
+              {image && <img src={image} alt="" className="h-24 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />}
+              <div className="font-serif text-lg">{section.title}</div>
+              <p className="whitespace-pre-wrap text-[#3d5a73]">{section.body}</p>
+              {section.linkLabel && <span className="inline-block rounded-full bg-[#0e3358] px-3 py-1 text-white">{section.linkLabel}</span>}
+            </section>
+          );
+        })}
+        {shown('gallery') && gallery.length > 0 && (
+          <section className="space-y-2">
+            <div className="font-serif text-lg">{draft.galleryTitle || 'Around the hills'}</div>
+            <div className="grid grid-cols-2 gap-2">
+              {gallery.map((item, index) => (
+                <figure key={`${item.imageUrl}-${index}`}>
+                  <img src={item.imageUrl} alt={item.caption} className="h-20 w-full rounded-lg object-cover" referrerPolicy="no-referrer" />
+                  {item.caption && <figcaption className="mt-1 text-[#3d5a73]">{item.caption}</figcaption>}
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+        {shown('faq') && draft.faqs.length > 0 && (
+          <section className="space-y-2">
+            <div className="font-serif text-lg">{draft.faqTitle || 'Good to know'}</div>
+            {keyed(draft.faqs).map(({ item, key }) => (
+              <details key={key} className="rounded-[8px] bg-white p-2">
+                <summary className="font-medium">{item.title}</summary>
+                <p className="mt-1 whitespace-pre-wrap text-[#3d5a73]">{item.body}</p>
+              </details>
+            ))}
+          </section>
+        )}
+        <section className="space-y-1">
+          <div className="font-serif text-lg">{draft.bookingTitle || 'Find an open room'}</div>
+          <p className="text-[#3d5a73]">{draft.bookingIntro || 'Search dates, review the quoted total, then send a reservation request.'}</p>
+        </section>
+        {shown('lookup') && (
+          <section className="space-y-1">
+            <div className="font-serif text-lg">{draft.lookupTitle || 'Look up a request'}</div>
+            <p className="text-[#3d5a73]">{draft.lookupIntro}</p>
+          </section>
+        )}
+        <footer className="border-t border-[#d3e2ef] pt-2 text-[#3d5a73]">
+          {draft.footerText && <p>{draft.footerText}</p>}
+          {draft.contactAddress && <p>{draft.contactAddress}</p>}
+          <p>{draft.contactEmail}{draft.contactPhone ? ` · ${draft.contactPhone}` : ''}</p>
+        </footer>
       </div>
     </div>
   );
