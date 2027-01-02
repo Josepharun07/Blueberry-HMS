@@ -17,8 +17,10 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateOwnUserDto } from './dto/update-own-user.dto';
 import { UserRole } from '../../common/enums/user-role.enum';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { Authenticated } from '../../common/decorators/authenticated.decorator';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 
 interface AuthenticatedRequest {
@@ -29,7 +31,7 @@ interface AuthenticatedRequest {
 @ApiBearerAuth()
 @Controller('users')
 @UseGuards(JwtAuthGuard)
-@Roles(UserRole.MANAGER)
+@Authenticated()
 export class UserController {
   constructor(private readonly userService: UserService) {}
 
@@ -41,7 +43,8 @@ export class UserController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get users' })
+  @Roles(UserRole.OWNER)
+  @ApiOperation({ summary: 'List staff accounts' })
   @ApiQuery({ name: 'role', enum: UserRole, required: false })
   findAll(@Request() req: AuthenticatedRequest, @Query('role') role?: UserRole) {
     const propertyId = this.propertyId(req);
@@ -51,7 +54,20 @@ export class UserController {
     return this.userService.findAll(propertyId);
   }
 
+  @Get('me')
+  @ApiOperation({ summary: 'Read the signed-in staff account' })
+  me(@Request() req: AuthenticatedRequest) {
+    return this.userService.findSelf(this.actorId(req), this.propertyId(req));
+  }
+
+  @Patch('me')
+  @ApiOperation({ summary: 'Edit the signed-in staff account' })
+  updateMe(@Body() dto: UpdateOwnUserDto, @Request() req: AuthenticatedRequest) {
+    return this.userService.updateSelf(this.actorId(req), dto, this.actor(req));
+  }
+
   @Get(':id')
+  @Roles(UserRole.OWNER)
   @ApiOperation({ summary: 'Get user by ID' })
   findOne(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
     return this.userService.findOneInProperty(id, this.propertyId(req));
@@ -73,7 +89,7 @@ export class UserController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Delete user (soft delete)' })
   remove(@Param('id') id: string, @Request() req: AuthenticatedRequest) {
-    return this.userService.remove(id, req.user?.id, this.propertyId(req));
+    return this.userService.remove(id, req.user?.id, this.propertyId(req), req.user?.role);
   }
 
   private actor(req: AuthenticatedRequest): { id?: string; role: UserRole; propertyId: string } {
@@ -81,6 +97,13 @@ export class UserController {
       throw new UnauthorizedException('Authenticated user id is required');
     }
     return { id: req.user.id, role: req.user.role, propertyId: this.propertyId(req) };
+  }
+
+  private actorId(req: AuthenticatedRequest): string {
+    if (!req.user?.id) {
+      throw new UnauthorizedException('Authenticated user id is required');
+    }
+    return req.user.id;
   }
 
   private propertyId(req: AuthenticatedRequest): string {

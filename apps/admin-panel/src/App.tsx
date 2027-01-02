@@ -31,6 +31,7 @@ const SearchPage = lazy(() => import('./pages/SearchPage').then((module) => ({ d
 const InsightsPage = lazy(() => import('./pages/InsightsPage').then((module) => ({ default: module.InsightsPage })));
 const NotFoundPage = lazy(() => import('./pages/ErrorPages').then((module) => ({ default: module.NotFoundPage })));
 const GuestSitePage = lazy(() => import('./pages/GuestSitePage').then((module) => ({ default: module.GuestSitePage })));
+const Staff = lazy(() => import('./pages/Staff').then((module) => ({ default: module.Staff })));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -108,6 +109,7 @@ export default function App() {
                 <Route path="/search" element={<RequireRole allow={canUseDesk}><SearchPage /></RequireRole>} />
                 <Route path="/insights" element={<RequireRole allow={canManage}><InsightsPage /></RequireRole>} />
                 <Route path="/guest-site" element={<RequireRole allow={canManage}><GuestSitePage /></RequireRole>} />
+                <Route path="/staff" element={<Staff />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

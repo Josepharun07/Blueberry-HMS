@@ -57,6 +57,7 @@ The side menu, with the roles that can see each item:
 | Property | Night audit | `/night-audit` | Manager and above |
 | Property | Purchasing | `/purchasing` | Manager and above |
 | Property | Website content | `/guest-site` | Manager and above |
+| Property | Staff | `/staff` | All signed-in staff |
 | Property | Settings | `/settings` | All signed-in staff |
 
 `/bookings` redirects to `/reservations`. Reservation detail is `/reservations/:id`. An owner or super admin can switch the active property from the header; other staff stay on their assigned property.
@@ -119,7 +120,7 @@ A staff route needs a role, a capability, or an explicit authenticated marker. M
 | Website CMS | `/site` | Draft, publish, discard, revisions. Capability `site.manage` |
 | Insights | `/insights` | Read, refresh, CSV export |
 | Search, reports, night audit, purchasing | `/search`, `/reports`, `/night-audit`, `/purchasing` | |
-| Users, notifications, locks, channels | `/users`, `/notifications`, `/locks`, `/channels` | Channel webhook is signed when `CHANNEL_WEBHOOK_SECRET` is set |
+| Users, notifications, locks, channels | `/users`, `/notifications`, `/locks`, `/channels` | Staff list, create, edit, and remove need owner or super admin. Every signed-in staff member can read and edit their own allowed details at `/users/me`. Channel webhook is signed when `CHANNEL_WEBHOOK_SECRET` is set |
 
 Swagger is served only when `NODE_ENV` is not `production`.
 
